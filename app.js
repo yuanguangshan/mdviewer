@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '4.56';
+const APP_VERSION = '4.57';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -6611,6 +6611,40 @@ async function hardResetApp(manual) {
 // SW 只在导航时检查更新，PWA 常驻后台时可能几天都不导航一次，用户就一直看到旧版本
 // （典型症状：本地已是 v4.16，手机状态栏还写着 v4.14）。
 // 这里主动拉一次 index.html（no-store）读 meta 版本，比当前新就弹更新提示条。
+/* ---------- 更新条的统一开关 ----------
+ * 踩过的坑：更新条曾经用 sessionStorage 记「已关闭」，结果每次关掉页面再打开
+ * （PWA 从主屏启动、手机切后台被回收）sessionStorage 清空 → 又弹一次，
+ * 表现就是「每次打开都提示有新版本」。而且 checkRemoteVersion 那条路径压根
+ * 没查过「已关闭」。
+ * 现在统一用 localStorage 记「这个更新标识已经提示过」，跨会话生效：
+ *   · SW 那条路径用等待中 SW 的 scriptURL（含 ?v=新版本）
+ *   · 远端版本那条用 remote-<版本号>
+ * 真正的新版本会带来新标识，所以不会漏提示。
+ */
+const UPDATE_NOTIFIED = 'md-update-notified';
+const UPDATE_NOTIFY_COOLDOWN = 24 * 60 * 60 * 1000;   // 同一个更新 24h 内只提示一次
+function readUpdateNotified() {
+  try {
+    const raw = localStorage.getItem(UPDATE_NOTIFIED) || '';
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    return (o && typeof o === 'object') ? o : null;
+  } catch (_) { return null; }
+}
+function markUpdateNotified(key) {
+  if (!key) return;
+  try { localStorage.setItem(UPDATE_NOTIFIED, JSON.stringify({ key, at: Date.now() })); } catch (_) {}
+}
+/* 同一个「更新标识」在冷却期内不再提示。
+   为什么不是永久不再提示：用户可能这次没点、之后再也没机会知道有更新，
+   所以给 24h 冷却 —— 一天最多烦一次，而不是每开一次烦一次。 */
+function isUpdateNotified(key) {
+  if (!key) return false;
+  const o = readUpdateNotified();
+  if (!o || o.key !== key) return false;
+  return (Date.now() - (Number(o.at) || 0)) < UPDATE_NOTIFY_COOLDOWN;
+}
+
 let remoteVerCheckedAt = 0;
 async function checkRemoteVersion() {
   const now = Date.now();
@@ -6623,7 +6657,10 @@ async function checkRemoteVersion() {
     const m = html.match(/name="app-version" content="([\d.]+)"/);
     if (!m) return;
     if (compareVersion(m[1], APP_VERSION) > 0) {
+      const key = 'remote-' + m[1];
+      if (isUpdateNotified(key)) return;   // 这个版本已经提示过了，别再烦
       console.info('[mdviewer] 发现新版本 ' + m[1] + '（当前 ' + APP_VERSION + '）');
+      markUpdateNotified(key);
       const banner = document.getElementById('updateBanner');
       if (banner) banner.hidden = false;
     }
@@ -6642,7 +6679,15 @@ if ('serviceWorker' in navigator) {
   // 本次会话已处理过更新（点过「立即刷新」或「✕」），加载后不再反复弹更新条
   const SW_DISMISSED = 'md-sw-dismissed';
   const isDismissed = () => { try { return sessionStorage.getItem(SW_DISMISSED) === '1'; } catch (_) { return false; } };
-  const showUpdateBanner = () => { if (isDismissed()) return; if (updateBanner) updateBanner.hidden = false; };
+  const showUpdateBanner = (reg) => {
+    if (isDismissed()) return;
+    // 用等待中 SW 的 scriptURL（带 ?v=新版本）当标识：同一版本只提示一次，
+    // 换个新版本 URL 就变了，提示照常。没有 waiting 时退化成会话级去重。
+    const key = (reg && reg.waiting && reg.waiting.scriptURL) || '';
+    if (key && isUpdateNotified(key)) return;
+    if (key) markUpdateNotified(key);
+    if (updateBanner) updateBanner.hidden = false;
+  };
   const hideUpdateBanner = () => { try { sessionStorage.setItem(SW_DISMISSED, '1'); } catch (_) {} if (updateBanner) updateBanner.hidden = true; };
 
   window.addEventListener('load', () => {
@@ -6665,12 +6710,12 @@ if ('serviceWorker' in navigator) {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             // 不清除 SW_DISMISSED：本会话点过「立即刷新 / ✕」就不再因 updatefound 反复弹；
             // sessionStorage 为会话级，关闭标签页后下个会话自然恢复提示能力。
-            showUpdateBanner();
+            showUpdateBanner(reg);
           }
         });
       });
       // 若注册时已有等待中的 SW（上次部署遗留），直接提示
-      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner();
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg);
 
       // 后台探测新版本：长期驻留的标签页也能及时发现部署更新并弹出更新条
       // （仅提示，不自动刷新；用户主动点击「立即刷新」才重载）。
