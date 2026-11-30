@@ -1399,7 +1399,30 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   background: rgba(99,102,241,.22); color: var(--accent-soft);
   border-radius: 3px; padding: 0 1px; font-weight: 700;
 }
-.lib-item-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+/* 文档行的操作按钮（版本历史 / 下载 / 重命名 / 删除）默认不显示：
+   一行四个按钮太占宽度，文件名被挤得只剩几个字。改成按需出现 ——
+   · 桌面：鼠标悬停显示
+   · 触屏：没有 hover，点一下选中该行才显示（再点一下标题才打开文档）
+   · 当前打开的文档（.active）常态显示，因为它最可能被操作
+   opacity + pointer-events 而不是 display:none：保留占位，行高不会跳动。 */
+.lib-item-actions {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 2px;
+  opacity: 0; pointer-events: none; transition: opacity .12s ease;
+}
+.lib-item:hover .lib-item-actions,
+.lib-item.active .lib-item-actions,
+.lib-item.sel .lib-item-actions,
+.lib-item:focus-within .lib-item-actions { opacity: 1; pointer-events: auto; }
+/* 触屏设备的 :hover 会「粘住」（点过一次就一直算 hover），必须排除 */
+@media (hover: none) {
+  .lib-item:hover .lib-item-actions { opacity: 0; pointer-events: none; }
+  .lib-item.active .lib-item-actions,
+  .lib-item.sel .lib-item-actions,
+  .lib-item:focus-within .lib-item-actions { opacity: 1; pointer-events: auto; }
+}
+.lib-item { cursor: pointer; }
+.lib-item.sel { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
 .lib-act {
   appearance: none; border: 0; background: transparent; color: var(--text-dim);
   font-size: 13px; line-height: 1; cursor: pointer; padding: 6px 7px; border-radius: 7px;
