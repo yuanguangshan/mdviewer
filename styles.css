@@ -475,7 +475,11 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 .modal-box { width: min(440px, 92vw); max-height: 90dvh; overflow-y: auto;
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
   box-shadow: var(--shadow); animation: menuIn .1s ease-out; }
-.modal-title { font-size: 16px; font-weight: 700; }
+.modal-title {
+  font-size: 16px; font-weight: 700; white-space: nowrap;
+  display: flex; align-items: center; gap: 7px;
+}
+.modal-title .ic { flex: 0 0 auto; width: 17px; height: 17px; }
 .modal-desc { font-size: 12px; color: var(--text-dim); margin: 6px 0 4px; }
 .modal-box label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 5px; color: var(--text-soft); }
 .modal-box input { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px;
@@ -1303,9 +1307,19 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   padding: 14px 16px; border-bottom: 1px solid var(--border);
   flex: 0 0 auto;
 }
-.lib-title { font-weight: 700; font-size: 15px; }
+/* 标题不能被压缩：.lib-head-left 上的 min-width:0 会让 flex 子项一直缩到 0，
+   于是图标和文字互相压在一起。iPhone X（375pt）配苹方字体时比 iPhone 14 更容易触发 ——
+   中文宽度差一点点就压上了。所以标题锁定宽度，让副标题去省略。 */
+.lib-title {
+  font-weight: 700; font-size: 15px;
+  flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.lib-title .ic { flex: 0 0 auto; }
 .lib-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lib-subtitle { font-size: 12px; font-weight: 500; color: var(--text-dim); white-space: nowrap; }
+.lib-subtitle {
+  font-size: 12px; font-weight: 500; color: var(--text-dim); white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto;
+}
 .lib-close {
   appearance: none; border: 0; background: transparent; color: var(--text-dim);
   font-size: 16px; line-height: 1; cursor: pointer; padding: 4px 6px; border-radius: 7px;
@@ -1444,7 +1458,11 @@ body.fullscreen #btnToc { display: none; }
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 16px; border-bottom: 1px solid var(--border); flex: 0 0 auto;
 }
-.toc-title { font-weight: 700; font-size: 15px; }
+.toc-title {
+  font-weight: 700; font-size: 15px;
+  flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.toc-title .ic { flex: 0 0 auto; }
 .toc-close {
   appearance: none; border: 0; background: transparent; color: var(--text-dim);
   font-size: 16px; line-height: 1; cursor: pointer; padding: 4px 8px; border-radius: 7px;
