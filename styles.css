@@ -1664,13 +1664,28 @@ body.fullscreen #btnToc { display: none; }
 /* 作用：让背景图透到各书写表面（置于文末以胜出预览主题的 .preview-pane 背景） */
 body.has-app-bg { background: transparent; }
 body.has-app-bg .app,
-body.has-app-bg .toolbar,
-body.has-app-bg .statusbar,
 body.has-app-bg .editor-pane,
 body.has-app-bg .preview-pane,
 body.has-app-bg .gutter,
 body.has-app-bg #editor,
 body.has-app-bg .editor-highlight { background: transparent; }
+
+/* 顶栏与状态栏在背景图模式下不能完全透明：
+   透明之后背景图直接透上来，这两条栏就变成一块没有边界的半透明暗区
+   （底下还有 .app-bg::after 那层 70% 的深色遮罩），看着就是一条"黑条"，
+   按钮和背景糊在一起还不好读。
+   改成半透明 + 磨砂：背景图隐约透出来，栏本身仍是清晰的一条。 */
+body.has-app-bg .toolbar,
+body.has-app-bg .statusbar {
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+/* 磨砂不可用时（极老内核）退回较实的底，保证可读性优先 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.has-app-bg .toolbar,
+  body.has-app-bg .statusbar { background: color-mix(in srgb, var(--bg) 92%, transparent); }
+}
 /* 编辑器覆盖态：保持 caret / 选区可见 */
 body.has-app-bg .editor-wrap.has-overlay #editor { background: transparent; }
 
