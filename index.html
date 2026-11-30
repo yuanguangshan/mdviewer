@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1115" />
   <!-- app-version：与 app.js 里的 APP_VERSION 比对，缓存错位时给出明确提示 -->
-  <meta name="app-version" content="4.57" />
+  <meta name="app-version" content="4.58" />
   <meta name="description" content="雨轩编辑器（mdviewer）：本地优先、离线可用的 PWA Markdown 写作工具，支持实时预览、数学公式、图表、AI 续写与文库同步。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="雨轩编辑器 mdviewer" />
@@ -17,7 +17,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon-192.png?v=4.56" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png?v=4.56" />
-  <link rel="stylesheet" href="./styles.css?v=4.57" />
+  <link rel="stylesheet" href="./styles.css?v=4.58" />
   <!-- 防 FOUC：在 body 出现前尽早按「本地偏好 → 系统主题」着色 -->
   <script>
     (function () {
@@ -32,17 +32,74 @@
     })();
   </script>
   <!-- 第三方库已本地化（vendor/），确保完全离线可用；小库 defer 并行下载不阻塞解析 -->
-  <script defer src="./vendor/marked.min.js?v=4.57"></script>
-  <script defer src="./vendor/highlight.min.js?v=4.57"></script>
-  <script defer src="./vendor/purify.min.js?v=4.57"></script>
+  <script defer src="./vendor/marked.min.js?v=4.58"></script>
+  <script defer src="./vendor/highlight.min.js?v=4.58"></script>
+  <script defer src="./vendor/purify.min.js?v=4.58"></script>
   <!-- 纯函数内核（可被 node --test 单测）；必须早于 app.js 加载 -->
-  <script defer src="./lib/md-core.js?v=4.57"></script>
+  <script defer src="./lib/md-core.js?v=4.58"></script>
   <!-- 取文安检规则（与 ops/serve-web.js、worker 共用同一份，前端只用于预检 + 错误文案） -->
-  <script defer src="./lib/fetch-guard.js?v=4.57"></script>
+  <script defer src="./lib/fetch-guard.js?v=4.58"></script>
   <!-- mermaid / html2pdf 体积大（合计 ~4MB）且非首屏必需，改为按需懒加载（见 app.js），不再这里同步加载 -->
 </head>
 <body>
   <!-- 全应用背景图图层：图片 + 主题色遮罩，受 --bg-image/--bg-scrim/--bg-fit 控制 -->
+<svg id="mdIcons" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M4 4h5v16H4z"/><path d="M11 4h4v16h-4z"/><path d="M17 5l3 15"/></symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7c-1.6-1.3-3.7-2-6-2H3v13h3c2.3 0 4.4.7 6 2"/><path d="M12 7c1.6-1.3 3.7-2 6-2h3v13h-3c-2.3 0-4.4.7-6 2z"/></symbol>
+<symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M12 12v6M9 15h6"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M9 13h6M9 17h4"/></symbol>
+<symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 8h18l-2.2 9.1A2 2 0 0 1 16.9 19H5.1a2 2 0 0 1-1.9-1.9z"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L3 10"/><path d="M3 5v5h5"/><path d="M4 13a8 8 0 0 0 14 4l3-3"/><path d="M21 19v-5h-5"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z"/><path d="M18 15l.9 2.1 2.1.9-2.1.9L18 21l-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 0-4 2 2 0 0 1 0-4h3a4 4 0 0 0 4-4 6 6 0 0 0-7-6z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></symbol>
+<symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-eraser" viewBox="0 0 24 24"><path d="M7 21h13"/><path d="M4.3 14.3l6-6a2 2 0 0 1 2.8 0l5.6 5.6a2 2 0 0 1 0 2.8L15 20.3H7.4l-3.1-3.1a2 2 0 0 1 0-2.9z"/><path d="M9 9l7.4 7.4"/></symbol>
+<symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-brain" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5"/><path d="M8.5 18H12a3 3 0 0 0 3-3v-.5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v12"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 11l5 5 5-5"/><path d="M12 16V4"/></symbol>
+<symbol id="i-notes" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+<symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M3 12h4l2-6 3 12 2.5-8 1.5 2h5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="16.5" r="3.5"/><path d="M10 14L20.5 3.5"/><path d="M17 7l2.5 2.5M14.5 9.5l2 2"/></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M12 3l9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+<symbol id="i-recycle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v13"/><path d="M6 12l6 6 6-6"/><path d="M4 21h16"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 20V7"/><path d="M6 12l6-6 6 6"/><path d="M4 3h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.4 9.4a2.1 2.1 0 0 1-3-3z"/><path d="M14.7 6.3L17 4a4 4 0 0 1 3 7l-2.3 2.3"/></symbol>
+<symbol id="i-book-plus" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h11v18H6a2 2 0 0 0-2 2z"/><path d="M18 3h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2"/><path d="M11 8v6M8 11h6"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M2 12v3M22 12v3"/></symbol>
+<symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6"/><path d="M4 3h4v3H6a2 2 0 0 0-2 0z"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M4 15h14"/><path d="M10 3L8 21M16 3l-2 18"/></symbol>
+<symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M9 7H5a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2v2a2 2 0 0 1-2 2"/><path d="M19 7h-4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2v2a2 2 0 0 1-2 2"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3M8 21h8"/></symbol>
+<symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M10 18V6l11-2v12"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></symbol>
+<symbol id="i-corner-down" viewBox="0 0 24 24"><path d="M9 10l-4 4 4 4"/><path d="M5 14h9a4 4 0 0 0 4-4V4"/></symbol>
+<symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16"/><path d="M4 7l3-3 3 3"/><path d="M14 6h7M14 12h5M14 18h3"/></symbol>
+<symbol id="i-align" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/></symbol>
+<symbol id="i-twitter" viewBox="0 0 24 24"><path d="M21 5.6a7 7 0 0 1-2 .6 3.5 3.5 0 0 0 1.5-1.9 7 7 0 0 1-2.2.8 3.5 3.5 0 0 0-6 3.2A9.9 9.9 0 0 1 5 4.6a3.5 3.5 0 0 0 1.1 4.7 3.5 3.5 0 0 1-1.6-.4 3.5 3.5 0 0 0 2.8 3.4 3.5 3.5 0 0 1-1.6.1 3.5 3.5 0 0 0 3.3 2.4A7 7 0 0 1 3 16.4a9.9 9.9 0 0 0 5.4 1.6c6.4 0 10-5.4 9.8-10.2A7 7 0 0 0 21 5.6z"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5"/><path d="M13 17h6"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9"/><path d="M8 5L4 9l4 4"/></symbol>
+</svg>
   <div class="app-bg" id="appBg"></div>
   <div class="app">
     <header class="toolbar">
@@ -52,17 +109,17 @@
         <div class="menu" id="quickMenu" role="menu" aria-label="常用功能" hidden>
           <div id="quickButtons"></div>
           <div class="menu-sep"></div>
-          <button id="quickCustomizeBtn" type="button" role="menuitem" class="quick-foot">⚙ 自定义常用菜单</button>
+          <button id="quickCustomizeBtn" type="button" role="menuitem" class="quick-foot"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> 自定义常用菜单</button>
           
         </div>
       </div>
-      <button id="btnLibrary" class="btn icon lib-toggle" title="文库（本地文档）" aria-label="文库" aria-expanded="false">🗄️<span class="lib-count" id="libCount" hidden>0</span></button>
-      <button id="btnToc" class="btn icon toc-toggle" title="目录（大纲导航 · 阅读长文时快速跳转章节）" aria-label="目录" aria-expanded="false">📖</button>
+      <button id="btnLibrary" class="btn icon lib-toggle" title="文库（本地文档）" aria-label="文库" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg><span class="lib-count" id="libCount" hidden>0</span></button>
+      <button id="btnToc" class="btn icon toc-toggle" title="目录（大纲导航 · 阅读长文时快速跳转章节）" aria-label="目录" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg></button>
       </div>
       <div class="actions">
-        <button id="btnNew" class="btn icon" title="新建 (Ctrl+Alt+N)" aria-label="新建文档">📄</button>
-        <button id="btnOpen" class="btn icon" title="打开本地文件 (Ctrl+O)" aria-label="打开文件">📂</button>
-        <button id="btnSave" class="btn icon" title="保存 (Ctrl+S)" aria-label="保存">💾<span class="t"> 保存</span></button>
+        <button id="btnNew" class="btn icon" title="新建 (Ctrl+Alt+N)" aria-label="新建文档"><svg class="ic" aria-hidden="true"><use href="#i-file-plus"/></svg></button>
+        <button id="btnOpen" class="btn icon" title="打开本地文件 (Ctrl+O)" aria-label="打开文件"><svg class="ic" aria-hidden="true"><use href="#i-folder-open"/></svg></button>
+        <button id="btnSave" class="btn icon" title="保存 (Ctrl+S)" aria-label="保存"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span class="t"> 保存</span></button>
         <span class="sep"></span>
         <button id="btnView" class="btn view" title="视图：分屏（点击切换 编辑 → 预览）(Ctrl+Alt+V)" aria-label="切换视图">分屏</button>
         <span class="stat" id="stat" title="字数 · 预计阅读时间">0 字</span>
@@ -80,69 +137,69 @@
 
             <!-- 编辑 -->
             <div class="menu-label" role="presentation">编辑</div>
-            <button role="menuitem" data-action="searchReplace">🔍 查找与替换</button>
-            <button role="menuitem" data-act="rename">✏️ 重命名</button>
-            <button role="menuitem" data-sub="macro" aria-haspopup="true" aria-expanded="false">🛠 文本宏命令 ▸</button>
-            <button role="menuitem" data-act="textStyle" title="调整右侧预览正文的字号与颜色">🔠 正文字号与颜色…</button>
+            <button role="menuitem" data-action="searchReplace"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> 查找与替换</button>
+            <button role="menuitem" data-act="rename"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg> 重命名</button>
+            <button role="menuitem" data-sub="macro" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg> 文本宏命令 ▸</button>
+            <button role="menuitem" data-act="textStyle" title="调整右侧预览正文的字号与颜色"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg> 正文字号与颜色…</button>
 
             <!-- 插入 -->
             <div class="menu-label" role="presentation">插入</div>
-            <button role="menuitem" data-action="fmtImage">🖼 插入图片</button>
-            <button role="menuitem" data-act="bg">🏞️ 设置背景图片</button>
-            <button role="menuitem" data-act="match-podcast">🎧 插入播客播放器</button>
+            <button role="menuitem" data-action="fmtImage"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> 插入图片</button>
+            <button role="menuitem" data-act="bg"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> 设置背景图片</button>
+            <button role="menuitem" data-act="match-podcast"><svg class="ic" aria-hidden="true"><use href="#i-headphones"/></svg> 插入播客播放器</button>
 
             <!-- AI -->
             <div class="menu-label" role="presentation">AI</div>
             <button role="menuitem" data-sub="ai" aria-haspopup="true" aria-expanded="false">
-              <span class="mi-label">✨ AI 智能助理 ▸</span>
+              <span class="mi-label"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> AI 智能助理 ▸</span>
               <span class="mi-model" id="aiMenuModel">free</span>
             </button>
 
             <!-- 文档 -->
             <div class="menu-label" role="presentation">文档</div>
-            <button role="menuitem" data-act="addtolib">📚 添加到文库</button>
-            <button role="menuitem" data-act="publish-blog">📝 发布到博客</button>
-            <button role="menuitem" data-act="publish-podcast">🎙️ 文档转播客</button>
-            <button role="menuitem" data-act="save-ima">💾 存到 IMA</button>
+            <button role="menuitem" data-act="addtolib"><svg class="ic" aria-hidden="true"><use href="#i-book-plus"/></svg> 添加到文库</button>
+            <button role="menuitem" data-act="publish-blog"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 发布到博客</button>
+            <button role="menuitem" data-act="publish-podcast"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg> 文档转播客</button>
+            <button role="menuitem" data-act="save-ima"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg> 存到 IMA</button>
 
             <!-- 导出 -->
             <div class="menu-label" role="presentation">导出</div>
-            <button role="menuitem" data-act="md">⬇️ 导出 Markdown（.md）</button>
-            <button role="menuitem" data-act="html">📄 导出 HTML（.html）</button>
-            <button role="menuitem" data-act="pdf" title="导出为 PDF（打印引擎渲染，公式/代码高亮保留）">🖨️ 导出 PDF</button>
-            <button role="menuitem" data-act="txt">📃 导出纯文本（.txt）</button>
-            <button role="menuitem" data-act="copytext">📋 复制纯文本</button>
-            <button role="menuitem" data-act="copymd">📋 复制 Markdown</button>
-            <button role="menuitem" data-act="copy">📋 复制 HTML</button>
-            <button role="menuitem" data-act="share-r2">🔗 生成分享链接</button>
+            <button role="menuitem" data-act="md"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg> 导出 Markdown（.md）</button>
+            <button role="menuitem" data-act="html"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg> 导出 HTML（.html）</button>
+            <button role="menuitem" data-act="pdf" title="导出为 PDF（打印引擎渲染，公式/代码高亮保留）"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> 导出 PDF</button>
+            <button role="menuitem" data-act="txt"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 导出纯文本（.txt）</button>
+            <button role="menuitem" data-act="copytext"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制纯文本</button>
+            <button role="menuitem" data-act="copymd"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制 Markdown</button>
+            <button role="menuitem" data-act="copy"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制 HTML</button>
+            <button role="menuitem" data-act="share-r2"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg> 生成分享链接</button>
 
             <!-- 同步与备份 -->
             <div class="menu-label" role="presentation">同步与备份</div>
-            <button role="menuitem" data-act="nas-upload">📤 存到 NAS</button>
-            <button role="menuitem" data-act="nas-download">📥 从 NAS 取回</button>
+            <button role="menuitem" data-act="nas-upload"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> 存到 NAS</button>
+            <button role="menuitem" data-act="nas-download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> 从 NAS 取回</button>
             <button role="menuitem" data-act="capsule" title="把剪贴板内容同步到配对码相同的设备（明文存你自己的 NAS，不加密）">⏳ 时光胶囊</button>
-            <button role="menuitem" data-act="fetch-url" title="粘贴任意 https 网址，以只读方式渲染其中的 Markdown">🌐 从网址打开（只读）</button>
-            <button role="menuitem" data-act="cfg-export" title="把主题、字号、布局、快捷菜单等偏好设置导出到 NAS，换设备一键恢复">⚙️ 导出配置到 NAS</button>
-            <button role="menuitem" data-act="cfg-import" title="从 NAS 读取配置文件并恢复（自动找最新一份）">🔄 从 NAS 恢复配置</button>
-            <button role="menuitem" data-act="backup-export" title="把整个文库（含图片）打包成 zip 下载">📦 备份全库（.zip）</button>
-            <button role="menuitem" data-act="backup-import" title="从备份 zip 恢复文档与图片">♻️ 从备份恢复</button>
+            <button role="menuitem" data-act="fetch-url" title="粘贴任意 https 网址，以只读方式渲染其中的 Markdown"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> 从网址打开（只读）</button>
+            <button role="menuitem" data-act="cfg-export" title="把主题、字号、布局、快捷菜单等偏好设置导出到 NAS，换设备一键恢复"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> 导出配置到 NAS</button>
+            <button role="menuitem" data-act="cfg-import" title="从 NAS 读取配置文件并恢复（自动找最新一份）"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 从 NAS 恢复配置</button>
+            <button role="menuitem" data-act="backup-export" title="把整个文库（含图片）打包成 zip 下载"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg> 备份全库（.zip）</button>
+            <button role="menuitem" data-act="backup-import" title="从备份 zip 恢复文档与图片"><svg class="ic" aria-hidden="true"><use href="#i-recycle"/></svg> 从备份恢复</button>
 
             <!-- 设置 -->
             <div class="menu-label" role="presentation">设置</div>
             <button role="menuitem" data-sub="format" aria-haspopup="true" aria-expanded="false">🅰️ 格式 ▸</button>
-            <button role="menuitem" data-act="fb-customize">🎨 自定义格式刷</button>
-            <button role="menuitem" data-sub="theme" aria-haspopup="true" aria-expanded="false">🌗 主题设置 ▸</button>
-            <button role="menuitem" data-sub="settings" aria-haspopup="true" aria-expanded="false">⚙️ 开关设置 ▸</button>
-            <button role="menuitem" data-act="publish-key" id="menuPubKey" title="发布到博客 / 存 IMA 用的令牌（本机保存）">🔑 发布令牌：未配</button>
-            <button role="menuitem" data-act="diagnostics" title="查看版本 / 存储 / 最近错误">🩺 诊断信息</button>
-            <button role="menuitem" data-act="hardReset" title="注销离线缓存并重新加载（更新后仍显示旧版本时用这个）">🔄 强制更新（清缓存）</button>
+            <button role="menuitem" data-act="fb-customize"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg> 自定义格式刷</button>
+            <button role="menuitem" data-sub="theme" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-contrast"/></svg> 主题设置 ▸</button>
+            <button role="menuitem" data-sub="settings" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> 开关设置 ▸</button>
+            <button role="menuitem" data-act="publish-key" id="menuPubKey" title="发布到博客 / 存 IMA 用的令牌（本机保存）"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg> 发布令牌：未配</button>
+            <button role="menuitem" data-act="diagnostics" title="查看版本 / 存储 / 最近错误"><svg class="ic" aria-hidden="true"><use href="#i-stethoscope"/></svg> 诊断信息</button>
+            <button role="menuitem" data-act="hardReset" title="注销离线缓存并重新加载（更新后仍显示旧版本时用这个）"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 强制更新（清缓存）</button>
             <div class="menu-sep"></div>
             <div class="menu-foot" role="presentation">由 苑广山 设计</div>
           </div>
 
           <!-- 二级菜单：主题 -->
           <div class="menu sub" id="sub-theme" role="menu" aria-label="主题" hidden>
-            <button role="menuitem" data-act="theme" id="menuTheme">🌗 切换 深/浅/跟随系统</button>
+            <button role="menuitem" data-act="theme" id="menuTheme"><svg class="ic" aria-hidden="true"><use href="#i-contrast"/></svg> 切换 深/浅/跟随系统</button>
             <div class="menu-sep"></div>
             <div class="menu-label" role="presentation">预览主题</div>
             <button role="menuitem" data-act="mdtheme" data-val="github">GitHub</button>
@@ -159,13 +216,13 @@
 
           <!-- 二级菜单：文本宏命令 -->
           <div class="menu sub" id="sub-macro" role="menu" aria-label="文本宏命令" hidden>
-            <button role="menuitem" data-action="searchReplace">🔍 查找与替换</button>
-            <button role="menuitem" data-action="formatSpacing">📐 中英排版优化</button>
-            <button role="menuitem" data-action="removeEmptyLines">🧹 清除空行</button>
-            <button role="menuitem" data-action="trimLines">✂️ 去除行首尾空白</button>
-            <button role="menuitem" data-action="sortLines">🔢 按行排序</button>
-            <button role="menuitem" data-action="toUpperCase">🔠 转大写</button>
-            <button role="menuitem" data-action="toLowerCase">🔡 转小写</button>
+            <button role="menuitem" data-action="searchReplace"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> 查找与替换</button>
+            <button role="menuitem" data-action="formatSpacing"><svg class="ic" aria-hidden="true"><use href="#i-align"/></svg> 中英排版优化</button>
+            <button role="menuitem" data-action="removeEmptyLines"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg> 清除空行</button>
+            <button role="menuitem" data-action="trimLines"><svg class="ic" aria-hidden="true"><use href="#i-scissors"/></svg> 去除行首尾空白</button>
+            <button role="menuitem" data-action="sortLines"><svg class="ic" aria-hidden="true"><use href="#i-sort"/></svg> 按行排序</button>
+            <button role="menuitem" data-action="toUpperCase"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg> 转大写</button>
+            <button role="menuitem" data-action="toLowerCase"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg> 转小写</button>
           </div>
 
           <!-- 二级菜单：格式 -->
@@ -173,10 +230,10 @@
             <button role="menuitem" data-action="fmtBold">B 加粗</button>
             <button role="menuitem" data-action="fmtItalic">I 斜体</button>
             <button role="menuitem" data-action="fmtCode">⌨️ 行内代码</button>
-            <button role="menuitem" data-action="fmtLink">🔗 链接</button>
-            <button role="menuitem" data-action="fmtImage">🖼 图片</button>
+            <button role="menuitem" data-action="fmtLink"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg> 链接</button>
+            <button role="menuitem" data-action="fmtImage"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> 图片</button>
             <div class="menu-sep"></div>
-            <button role="menuitem" data-action="fmtQuote">❝ 引用</button>
+            <button role="menuitem" data-action="fmtQuote"><svg class="ic" aria-hidden="true"><use href="#i-quote"/></svg> 引用</button>
             <button role="menuitem" data-action="fmtUl">• 无序列表</button>
             <button role="menuitem" data-action="fmtOl">1. 有序列表</button>
             <div class="menu-sep"></div>
@@ -190,28 +247,28 @@
 
           <!-- 二级菜单：AI 智能助理 -->
           <div class="menu sub" id="sub-ai" role="menu" aria-label="AI 智能助理" hidden>
-            <button role="menuitem" data-action="aiSummary">🗒️ 全文总结摘要</button>
-            <button role="menuitem" data-action="aiPolish">✨ 润色选中文字</button>
-            <button role="menuitem" data-action="aiExpand">📈 扩写选中文字</button>
-            <button role="menuitem" data-action="aiTranslate">🌐 翻译为英文</button>
-            <button role="menuitem" data-action="aiGenerate">💡 按提示词生成</button>
-            <button role="menuitem" data-action="aiBookOutline">📖 策划书籍大纲</button>
-            <button role="menuitem" data-action="aiWriteNextChapter">✍️ 续写下一章</button>
-            <button role="menuitem" data-action="aiWriteEpilogue">📜 终章后记</button>
-            <button role="menuitem" data-action="aiMindmap">🧠 生成思维导图</button>
-            <button role="menuitem" data-action="aiRewriteZhihu">📘 知乎体</button>
-            <button role="menuitem" data-action="aiRewriteTwitter">🐦 Twitter Thread</button>
+            <button role="menuitem" data-action="aiSummary"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 全文总结摘要</button>
+            <button role="menuitem" data-action="aiPolish"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> 润色选中文字</button>
+            <button role="menuitem" data-action="aiExpand"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg> 扩写选中文字</button>
+            <button role="menuitem" data-action="aiTranslate"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> 翻译为英文</button>
+            <button role="menuitem" data-action="aiGenerate"><svg class="ic" aria-hidden="true"><use href="#i-lightbulb"/></svg> 按提示词生成</button>
+            <button role="menuitem" data-action="aiBookOutline"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg> 策划书籍大纲</button>
+            <button role="menuitem" data-action="aiWriteNextChapter"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg> 续写下一章</button>
+            <button role="menuitem" data-action="aiWriteEpilogue"><svg class="ic" aria-hidden="true"><use href="#i-scroll"/></svg> 终章后记</button>
+            <button role="menuitem" data-action="aiMindmap"><svg class="ic" aria-hidden="true"><use href="#i-brain"/></svg> 生成思维导图</button>
+            <button role="menuitem" data-action="aiRewriteZhihu"><svg class="ic" aria-hidden="true"><use href="#i-hash"/></svg> 知乎体</button>
+            <button role="menuitem" data-action="aiRewriteTwitter"><svg class="ic" aria-hidden="true"><use href="#i-twitter"/></svg> Twitter Thread</button>
             <div class="menu-sep"></div>
-            <button role="menuitem" data-action="aiSettings">⚙️ AI 设置（BYOK）</button>
+            <button role="menuitem" data-action="aiSettings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> AI 设置（BYOK）</button>
           </div>
 
           <!-- 二级菜单：开关设置（换行 / Vim / 布局交互） -->
           <div class="menu sub" id="sub-settings" role="menu" aria-label="开关设置" hidden>
-            <button role="menuitem" data-act="wrap" id="menuWrap">↩️ 换行：开</button>
-            <button role="menuitem" data-act="vim" id="menuVim">🟩 Vim 模式：关</button>
-            <button role="menuitem" data-act="layout-swap" id="menuLayout">🔀 交换左右布局：关</button>
-            <button role="menuitem" data-act="guard-out" id="menuGuardOut">🛡 外发确认：开</button>
-            <button role="menuitem" data-act="layout-reset">↺ 恢复默认布局</button>
+            <button role="menuitem" data-act="wrap" id="menuWrap"><svg class="ic" aria-hidden="true"><use href="#i-corner-down"/></svg> 换行：开</button>
+            <button role="menuitem" data-act="vim" id="menuVim"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg> Vim 模式：关</button>
+            <button role="menuitem" data-act="layout-swap" id="menuLayout"><svg class="ic" aria-hidden="true"><use href="#i-swap"/></svg> 交换左右布局：关</button>
+            <button role="menuitem" data-act="guard-out" id="menuGuardOut"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> 外发确认：开</button>
+            <button role="menuitem" data-act="layout-reset"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg> 恢复默认布局</button>
           </div>
         </div>
         <input type="file" id="fileInput" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
@@ -250,11 +307,11 @@
       <span id="readInfo" hidden>0 字 · 0 分</span>
       <span id="saveState">就绪</span>
       <span id="syncDot" class="sync-dot" data-state="idle" title="NAS 同步：就绪"></span>
-      <span class="version">v4.57</span>
+      <span class="version">v4.58</span>
     </footer>
     <button id="btnFullscreen" class="fs-float" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg></button>
-    <button id="btnExitFullscreen" class="exit-fs" hidden title="退出全屏 (Esc)" aria-label="退出全屏">✕</button>
-    <button id="btnTocFs" class="toc-fs" hidden title="目录（双击屏幕可显隐）" aria-label="目录">📖</button>
+    <button id="btnExitFullscreen" class="exit-fs" hidden title="退出全屏 (Esc)" aria-label="退出全屏"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <button id="btnTocFs" class="toc-fs" hidden title="目录（双击屏幕可显隐）" aria-label="目录"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg></button>
   </div>
 
   <!-- 命令面板（Ctrl/Cmd+Shift+P）：菜单项过多时的扁平化入口，手机也能用 -->
@@ -273,14 +330,14 @@
         <span class="lib-subtitle" id="libSubtitle">本地文档库</span>
       </div>
       <div class="lib-head-right">
-        <button class="lib-music-toggle" id="libMusicToggle" title="音乐播放器" aria-label="音乐播放器" aria-expanded="false">🎵</button>
-        <button class="lib-close" id="libClose" title="关闭" aria-label="关闭文库">✕</button>
+        <button class="lib-music-toggle" id="libMusicToggle" title="音乐播放器" aria-label="音乐播放器" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg></button>
+        <button class="lib-close" id="libClose" title="关闭" aria-label="关闭文库"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
     </div>
     <div class="lib-tools">
       <input class="lib-search" id="libSearch" type="search" placeholder="搜索文档…" aria-label="搜索文库文档" />
       <button class="btn primary lib-new" id="libNew">＋ 新建</button>
-      <button class="btn lib-upload" id="libUpload" title="上传本地文档到文库" aria-label="上传文档">⬆️ 上传</button>
+      <button class="btn lib-upload" id="libUpload" title="上传本地文档到文库" aria-label="上传文档"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> 上传</button>
     </div>
     <ul class="lib-list" id="libList"></ul>
     <div class="lib-empty" id="libEmpty" hidden>
@@ -309,7 +366,7 @@
     </div>
     <footer class="lib-foot">
       <span class="lib-foot-count">共 <span id="libFootCount">0</span> 篇</span>
-      <button class="lib-gc-btn" id="libGc" title="清理未被任何文档引用的孤儿图片，释放本地空间" aria-label="清理孤儿图片">🧹 清理图片</button>
+      <button class="lib-gc-btn" id="libGc" title="清理未被任何文档引用的孤儿图片，释放本地空间" aria-label="清理孤儿图片"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg> 清理图片</button>
       <span class="lib-foot-note" title="文档优先保存在本机；配置 NAS 后会自动增量同步">🔒 本地优先 · NAS 同步可选</span>
     </footer>
   </aside>
@@ -319,7 +376,7 @@
   <aside class="toc-drawer" id="tocDrawer" aria-hidden="true" aria-label="目录">
     <div class="toc-head">
       <div class="toc-title">📖 目录</div>
-      <button class="toc-close" id="tocClose" title="关闭目录 (Esc)" aria-label="关闭目录">✕</button>
+      <button class="toc-close" id="tocClose" title="关闭目录 (Esc)" aria-label="关闭目录"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <nav class="toc-list" id="tocList" aria-label="文章大纲"></nav>
     <div class="toc-empty" id="tocEmpty" hidden>
@@ -331,15 +388,15 @@
   <!-- 浮动提示：上传/下载结果等 -->
   <!-- 选中文字后浮动的 AI 气泡菜单 -->
   <div id="aiFloatingToolbar" class="floating-toolbar" hidden role="toolbar" aria-label="AI 工具">
-    <button type="button" data-ai="aiPolish" title="润色选中文字">✨ 润色</button>
-    <button type="button" data-ai="aiExpand" title="扩写选中文字">📈 扩写</button>
-    <button type="button" data-ai="aiTranslate" title="翻译为英文">🌐 翻译</button>
-    <button type="button" data-ai="aiSummary" title="全文总结摘要">📝 总结</button>
-    <button type="button" data-ai="aiBookOutline" title="策划书籍大纲">📖 大纲</button>
-    <button type="button" data-ai="aiWriteNextChapter" title="按大纲自动续写下一章">✍️ 下一章</button>
-    <button type="button" data-ai="aiMindmap" title="将选中文字转为脑图">🧠 转脑图</button>
-    <button type="button" data-ai="aiRewriteZhihu" title="转写为知乎体深度回答">📘 知乎体</button>
-    <button type="button" data-ai="aiRewriteTwitter" title="转写为 Twitter Thread">🐦 Thread</button>
+    <button type="button" data-ai="aiPolish" title="润色选中文字"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> 润色</button>
+    <button type="button" data-ai="aiExpand" title="扩写选中文字"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg> 扩写</button>
+    <button type="button" data-ai="aiTranslate" title="翻译为英文"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> 翻译</button>
+    <button type="button" data-ai="aiSummary" title="全文总结摘要"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 总结</button>
+    <button type="button" data-ai="aiBookOutline" title="策划书籍大纲"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg> 大纲</button>
+    <button type="button" data-ai="aiWriteNextChapter" title="按大纲自动续写下一章"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg> 下一章</button>
+    <button type="button" data-ai="aiMindmap" title="将选中文字转为脑图"><svg class="ic" aria-hidden="true"><use href="#i-brain"/></svg> 转脑图</button>
+    <button type="button" data-ai="aiRewriteZhihu" title="转写为知乎体深度回答"><svg class="ic" aria-hidden="true"><use href="#i-hash"/></svg> 知乎体</button>
+    <button type="button" data-ai="aiRewriteTwitter" title="转写为 Twitter Thread"><svg class="ic" aria-hidden="true"><use href="#i-twitter"/></svg> Thread</button>
   </div>
 
   <!-- 选中文字时浮出的「格式刷」工具条（WPS 风格，复用 floating-toolbar 基类） -->
@@ -347,8 +404,8 @@
   <div id="formatBrush" class="floating-toolbar" hidden role="toolbar" aria-label="格式刷">
     <div id="fbButtons" class="fb-buttons"></div>
     <span class="fb-sep" aria-hidden="true"></span>
-    <button type="button" class="fb-ai" data-tool="__ai" title="更多 AI 功能">✨ AI</button>
-    <button type="button" class="fb-gear" data-tool="__customize" title="自定义格式刷">⚙</button>
+    <button type="button" class="fb-ai" data-tool="__ai" title="更多 AI 功能"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> AI</button>
+    <button type="button" class="fb-gear" data-tool="__customize" title="自定义格式刷"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </div>
 
   <!-- AI 流式打字机浮层：实时显示生成内容，结束/停止后可"应用" -->
@@ -359,7 +416,7 @@
         <span id="aspModel" class="asp-model" title="当前使用的 AI 模型">free</span>
       </span>
       <div class="asp-modes">
-        <label class="asp-auto" title="开启后，每章插入正文即自动续写下一章，写作面板常显"><input type="checkbox" id="aspAuto"> 🔁 自动续写</label>
+        <label class="asp-auto" title="开启后，每章插入正文即自动续写下一章，写作面板常显"><input type="checkbox" id="aspAuto"> <svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg> 自动续写</label>
         <label class="asp-auto" title="开启后，生成完成自动应用本章并暂停 10 秒再续写下一章，全程无需点击"><input type="checkbox" id="aspFullAuto"> ⏩ 全自动写作</label>
       </div>
       <button id="aspStop" type="button" class="asp-stop" title="停止生成">■</button>
@@ -419,7 +476,7 @@
   <!-- AI 设置弹窗（BYOK：Key 仅存本机 localStorage） -->
   <div class="modal" id="aiSettingsModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="AI 设置">
-      <div class="modal-title">✨ AI 设置（BYOK）</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> AI 设置（BYOK）</div>
       <p class="modal-desc">自带 Key：仅保存在本机浏览器，绝不上传到任何服务器。</p>
       <form id="aiSettingsForm" autocomplete="off" onsubmit="return false">
         <label for="aiEndpoint">API 地址（兼容 OpenAI 格式）</label>
@@ -475,7 +532,7 @@
       <textarea id="shareUrlText" class="share-url" readonly rows="3" aria-label="协作链接" spellcheck="false"></textarea>
       <div id="shareTip" class="share-tip"></div>
       <div class="modal-actions">
-        <button id="shareCopyBtn" type="button">📋 复制链接</button>
+        <button id="shareCopyBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制链接</button>
         <button id="shareCloseBtn" type="button" class="primary">完成</button>
       </div>
     </div>
@@ -488,7 +545,7 @@
       <p class="modal-desc">文章已发布，点击下方链接查看。链接已自动复制。</p>
       <textarea id="blogUrlText" class="share-url" readonly rows="3" aria-label="博客链接" spellcheck="false"></textarea>
       <div class="modal-actions">
-        <button id="blogCopyBtn" type="button">📋 复制链接</button>
+        <button id="blogCopyBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制链接</button>
         <button id="blogOpenBtn" type="button" class="primary">打开</button>
         <button id="blogCloseBtn" type="button">完成</button>
       </div>
@@ -505,7 +562,7 @@
       <label for="imaUrlText">笔记链接</label>
       <textarea id="imaUrlText" class="share-url" readonly rows="3" aria-label="IMA 笔记链接" spellcheck="false"></textarea>
       <div class="modal-actions">
-        <button id="imaCopyBtn" type="button">📋 复制链接</button>
+        <button id="imaCopyBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制链接</button>
         <button id="imaOpenBtn" type="button" class="primary">打开</button>
         <button id="imaCloseBtn" type="button">完成</button>
       </div>
@@ -516,7 +573,7 @@
   <div id="updateBanner" class="update-banner" hidden role="alert">
     <span class="update-text">🔄 发现新版本，刷新以应用更新</span>
     <button id="updateReloadBtn" type="button" class="update-reload">立即刷新</button>
-    <button id="updateDismissBtn" type="button" class="update-dismiss" aria-label="忽略本次提示">✕</button>
+    <button id="updateDismissBtn" type="button" class="update-dismiss" aria-label="忽略本次提示"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
 
   <!-- 背景图片设置弹窗 -->
@@ -528,7 +585,7 @@
       <!-- 用 <label for> 而不是 <button>+JS click()：iOS/Safari 的 PWA 里，
            脚本对 hidden 的 file input 调 .click() 有时被静默忽略（表现就是"点了没反应"），
            而 label 的原生关联在任何浏览器都能唤起选择器。 -->
-      <label id="bgFileBtn" for="bgFileInput" class="btn primary bg-file-btn" role="button" tabindex="0">📁 上传图片</label>
+      <label id="bgFileBtn" for="bgFileInput" class="btn primary bg-file-btn" role="button" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-folder-open"/></svg> 上传图片</label>
       <p class="bg-hint" id="bgHint">支持 png / jpg / webp，建议 ≤ 4MB（存在本机 IndexedDB，不上传服务器）</p>
       <div class="bg-url-row">
         <input id="bgUrl" type="url" placeholder="或粘贴图片链接 https://…" autocomplete="off" spellcheck="false" />
@@ -551,12 +608,12 @@
   <input type="file" id="bgFileInput" accept="image/*" class="sr-file" />
 
   <!-- 预览区划词 AI：选中文字后就近浮出「AI 解读」，点开在面板里流式输出，可继续追问 -->
-  <button id="readAiBtn" class="read-ai-btn" hidden type="button" aria-label="AI 解读选中内容">🤖 AI 解读</button>
+  <button id="readAiBtn" class="read-ai-btn" hidden type="button" aria-label="AI 解读选中内容"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg> AI 解读</button>
   <div class="read-ai-panel" id="readAiPanel" hidden>
     <div class="rap-head">
       <span class="rap-title">AI 解读</span>
       <span class="rap-model" id="rapModel"></span>
-      <button class="rap-x" id="rapClose" type="button" aria-label="关闭">✕</button>
+      <button class="rap-x" id="rapClose" type="button" aria-label="关闭"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <div class="rap-quote" id="rapQuote"></div>
     <div class="rap-body markdown-body" id="rapBody"></div>
@@ -577,8 +634,8 @@
       <p class="modal-desc">剪贴板内容以 JSON 明文存在你自己 NAS 的 uploads/ 里，配对码只用来分组：其他设备填同一个配对码即可看到同一条时间线。<b>别放密码、密钥这类东西。</b></p>
 
       <div class="cap-bar">
-        <button id="capCollect" type="button" class="btn primary" disabled>📋 收集剪贴板</button>
-        <button id="capSync" type="button" class="btn" disabled>↻ 同步</button>
+        <button id="capCollect" type="button" class="btn primary" disabled><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 收集剪贴板</button>
+        <button id="capSync" type="button" class="btn" disabled><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg> 同步</button>
         <button id="capDeep" type="button" class="btn" disabled title="扫目录重建索引（慢，一般不用点）">深度</button>
         <button id="capGc" type="button" class="btn" disabled title="清理 NAS 上的旧索引副本与已删除胶囊的孤儿文件">清理</button>
       </div>
@@ -656,6 +713,6 @@
     </div>
   </div>
 
-  <script defer src="./app.js?v=4.57"></script>
+  <script defer src="./app.js?v=4.58"></script>
 </body>
 </html>

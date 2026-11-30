@@ -96,6 +96,17 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
 .btn:hover { border-color: var(--accent-soft); color: var(--accent-soft); }
 .btn:active { transform: translateY(1px); }
 /* 次级图标按钮：默认幽灵态（透明底），hover 才显底，降低视觉噪声、突出主操作 */
+/* 界面图标：内联 SVG sprite（见 index.html 里的 #mdIcons），跟随 currentColor。
+   为什么不用 emoji：彩色 emoji 与靛蓝 UI 撞色、各系统渲染差异大（iOS 和 Windows
+   同一颗 emoji 能差一倍大小），而且没法跟着主题变色。线性 SVG 全部解决。 */
+.ic {
+  width: 18px; height: 18px; flex: 0 0 auto; display: inline-block;
+  vertical-align: -0.16em;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+.btn.icon .ic { width: 19px; height: 19px; vertical-align: middle; }
+.menu .ic, .menu-item .ic { width: 16px; height: 16px; opacity: .9; }
 .btn.icon { padding: 7px 10px; font-size: 15px; background: transparent; border-color: transparent; }
 .btn.icon:hover { background: var(--bg-elev); border-color: var(--border); color: var(--accent-soft); }
 /* 视图切换：单按钮循环（手机只占一格，绝不拆成 3 段），做成轻微凸起的小胶囊 */

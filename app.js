@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '4.57';
+const APP_VERSION = '4.58';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -5039,50 +5039,57 @@ function resetFbCustomize() {
 // === SECTION: 左上角 logo 快捷菜单（右上角「⋯」菜单的可定制子集） ===
 const QUICK_KEY = 'md-quick-menu';
 // 候选目录：取自右上角「⋯」菜单的叶节点动作（data-action 走 TEXT/AI/FORMAT_ACTIONS，data-act 走 handleDataAct）
+/* 界面图标：引用 index.html 里 #mdIcons 的 <symbol>。
+   菜单/命令面板都是 innerHTML 拼出来的，所以这里直接返回 SVG 字符串，
+   和静态 HTML 里手写 <svg class="ic"><use .../></svg> 完全等价（样式走 .ic）。 */
+function IC(name) {
+  return '<svg class="ic" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+}
+
 const QUICK_CATALOG = [
-  { id: 'searchReplace', label: '🔍 查找与替换', kind: 'action', act: 'searchReplace', group: 'general' },
-  { id: 'rename', label: '✏️ 重命名', kind: 'act', act: 'rename', group: 'general' },
-  { id: 'bg', label: '🖼️ 设置背景图片', kind: 'act', act: 'bg', group: 'general' },
-  { id: 'fmtImage', label: '🖼 插入图片', kind: 'action', act: 'fmtImage', group: 'doc' },
-  { id: 'match-podcast', label: '🎧 插入播客播放器', kind: 'act', act: 'match-podcast', group: 'doc' },
-  { id: 'nas-download', label: '📥 从 NAS 下载', kind: 'act', act: 'nas-download', group: 'doc' },
-  { id: 'addtolib', label: '📚 添加到文库', kind: 'act', act: 'addtolib', group: 'doc' },
-  { id: 'publish-blog', label: '📝 发布到博客', kind: 'act', act: 'publish-blog', group: 'doc' },
-  { id: 'save-ima', label: '💾 保存到 IMA 笔记', kind: 'act', act: 'save-ima', group: 'doc' },
-  { id: 'publish-podcast', label: '🎙️ 文档转播客', kind: 'act', act: 'publish-podcast', group: 'doc' },
-  { id: 'fetch-url', label: '🌐 从网址打开（只读）', kind: 'act', act: 'fetch-url', group: 'doc' },
-  { id: 'nas-upload', label: '📤 上传到 NAS', kind: 'act', act: 'nas-upload', group: 'doc' },
-  { id: 'md', label: '⬇️ 导出 Markdown', kind: 'act', act: 'md', group: 'export' },
-  { id: 'txt', label: '📃 导出为 txt 文件', kind: 'act', act: 'txt', group: 'export' },
-  { id: 'html', label: '📄 导出 html', kind: 'act', act: 'html', group: 'export' },
-  { id: 'share-r2', label: '🔗 生成分享链接', kind: 'act', act: 'share-r2', group: 'export' },
-  { id: 'copytext', label: '📋 复制纯文本', kind: 'act', act: 'copytext', group: 'export' },
-  { id: 'copymd', label: '📋 复制Markdown', kind: 'act', act: 'copymd', group: 'export' },
-  { id: 'copy', label: '📋 复制 html', kind: 'act', act: 'copy', group: 'export' },
-  { id: 'theme', label: '🌗 切换深/浅/跟随', kind: 'act', act: 'theme', group: 'look' },
-  { id: 'textStyle', label: '🔠 正文字号与颜色', kind: 'act', act: 'textStyle', group: 'look' },
+  { id: 'searchReplace', label: IC('search') + ' 查找与替换', kind: 'action', act: 'searchReplace', group: 'general' },
+  { id: 'rename', label: IC('pencil') + ' 重命名', kind: 'act', act: 'rename', group: 'general' },
+  { id: 'bg', label: IC('image') + ' 设置背景图片', kind: 'act', act: 'bg', group: 'general' },
+  { id: 'fmtImage', label: IC('image') + ' 插入图片', kind: 'action', act: 'fmtImage', group: 'doc' },
+  { id: 'match-podcast', label: IC('headphones') + ' 插入播客播放器', kind: 'act', act: 'match-podcast', group: 'doc' },
+  { id: 'nas-download', label: IC('download') + ' 从 NAS 下载', kind: 'act', act: 'nas-download', group: 'doc' },
+  { id: 'addtolib', label: IC('book-plus') + ' 添加到文库', kind: 'act', act: 'addtolib', group: 'doc' },
+  { id: 'publish-blog', label: IC('notes') + ' 发布到博客', kind: 'act', act: 'publish-blog', group: 'doc' },
+  { id: 'save-ima', label: IC('save') + ' 保存到 IMA 笔记', kind: 'act', act: 'save-ima', group: 'doc' },
+  { id: 'publish-podcast', label: IC('mic') + ' 文档转播客', kind: 'act', act: 'publish-podcast', group: 'doc' },
+  { id: 'fetch-url', label: IC('globe') + ' 从网址打开（只读）', kind: 'act', act: 'fetch-url', group: 'doc' },
+  { id: 'nas-upload', label: IC('upload') + ' 上传到 NAS', kind: 'act', act: 'nas-upload', group: 'doc' },
+  { id: 'md', label: IC('arrow-down') + ' 导出 Markdown', kind: 'act', act: 'md', group: 'export' },
+  { id: 'txt', label: IC('notes') + ' 导出为 txt 文件', kind: 'act', act: 'txt', group: 'export' },
+  { id: 'html', label: IC('file-text') + ' 导出 html', kind: 'act', act: 'html', group: 'export' },
+  { id: 'share-r2', label: IC('link') + ' 生成分享链接', kind: 'act', act: 'share-r2', group: 'export' },
+  { id: 'copytext', label: IC('clipboard') + ' 复制纯文本', kind: 'act', act: 'copytext', group: 'export' },
+  { id: 'copymd', label: IC('clipboard') + ' 复制Markdown', kind: 'act', act: 'copymd', group: 'export' },
+  { id: 'copy', label: IC('clipboard') + ' 复制 html', kind: 'act', act: 'copy', group: 'export' },
+  { id: 'theme', label: IC('contrast') + ' 切换深/浅/跟随', kind: 'act', act: 'theme', group: 'look' },
+  { id: 'textStyle', label: IC('type') + ' 正文字号与颜色', kind: 'act', act: 'textStyle', group: 'look' },
   { id: 'fmtBold', label: '🅱 加粗', kind: 'action', act: 'fmtBold', group: 'fmt' },
   { id: 'fmtItalic', label: '🇮 斜体', kind: 'action', act: 'fmtItalic', group: 'fmt' },
-  { id: 'fmtCode', label: '⌨️ 行内代码', kind: 'action', act: 'fmtCode', group: 'fmt' },
-  { id: 'fmtLink', label: '🔗 链接', kind: 'action', act: 'fmtLink', group: 'fmt' },
-  { id: 'fmtQuote', label: '❝ 引用', kind: 'action', act: 'fmtQuote', group: 'fmt' },
+  { id: 'fmtCode', label: IC('terminal') + ' 行内代码', kind: 'action', act: 'fmtCode', group: 'fmt' },
+  { id: 'fmtLink', label: IC('link') + ' 链接', kind: 'action', act: 'fmtLink', group: 'fmt' },
+  { id: 'fmtQuote', label: IC('quote') + ' 引用', kind: 'action', act: 'fmtQuote', group: 'fmt' },
   { id: 'fmtUl', label: '• 无序列表', kind: 'action', act: 'fmtUl', group: 'fmt' },
   { id: 'fmtOl', label: '1. 有序列表', kind: 'action', act: 'fmtOl', group: 'fmt' },
   { id: 'fmtH1', label: 'H1 一级标题', kind: 'action', act: 'fmtH1', group: 'fmt' },
   { id: 'fmtH2', label: 'H2 二级标题', kind: 'action', act: 'fmtH2', group: 'fmt' },
   { id: 'fmtH3', label: 'H3 三级标题', kind: 'action', act: 'fmtH3', group: 'fmt' },
-  { id: 'aiSummary', label: '🗒️ 全文总结摘要', kind: 'action', act: 'aiSummary', group: 'ai' },
-  { id: 'aiPolish', label: '✨ 润色选中文字', kind: 'action', act: 'aiPolish', group: 'ai' },
-  { id: 'aiExpand', label: '📈 扩写选中文字', kind: 'action', act: 'aiExpand', group: 'ai' },
-  { id: 'aiTranslate', label: '🌐 翻译为英文', kind: 'action', act: 'aiTranslate', group: 'ai' },
-  { id: 'aiGenerate', label: '💡 按提示词生成', kind: 'action', act: 'aiGenerate', group: 'ai' },
-  { id: 'aiBookOutline', label: '📖 策划书籍大纲', kind: 'action', act: 'aiBookOutline', group: 'ai' },
-  { id: 'aiWriteNextChapter', label: '✍️ 续写下一章', kind: 'action', act: 'aiWriteNextChapter', group: 'ai' },
-  { id: 'aiWriteEpilogue', label: '📜 终章后记', kind: 'action', act: 'aiWriteEpilogue', group: 'ai' },
-  { id: 'aiMindmap', label: '🧠 生成思维导图', kind: 'action', act: 'aiMindmap', group: 'ai' },
-  { id: 'aiRewriteZhihu', label: '📘 知乎体', kind: 'action', act: 'aiRewriteZhihu', group: 'ai' },
-  { id: 'aiRewriteTwitter', label: '🐦 Twitter Thread', kind: 'action', act: 'aiRewriteTwitter', group: 'ai' },
-  { id: 'aiSettings', label: '⚙️ AI 设置（BYOK）', kind: 'action', act: 'aiSettings', group: 'ai' },
+  { id: 'aiSummary', label: IC('notes') + ' 全文总结摘要', kind: 'action', act: 'aiSummary', group: 'ai' },
+  { id: 'aiPolish', label: IC('sparkles') + ' 润色选中文字', kind: 'action', act: 'aiPolish', group: 'ai' },
+  { id: 'aiExpand', label: IC('trending-up') + ' 扩写选中文字', kind: 'action', act: 'aiExpand', group: 'ai' },
+  { id: 'aiTranslate', label: IC('globe') + ' 翻译为英文', kind: 'action', act: 'aiTranslate', group: 'ai' },
+  { id: 'aiGenerate', label: IC('lightbulb') + ' 按提示词生成', kind: 'action', act: 'aiGenerate', group: 'ai' },
+  { id: 'aiBookOutline', label: IC('book-open') + ' 策划书籍大纲', kind: 'action', act: 'aiBookOutline', group: 'ai' },
+  { id: 'aiWriteNextChapter', label: IC('pen') + ' 续写下一章', kind: 'action', act: 'aiWriteNextChapter', group: 'ai' },
+  { id: 'aiWriteEpilogue', label: IC('scroll') + ' 终章后记', kind: 'action', act: 'aiWriteEpilogue', group: 'ai' },
+  { id: 'aiMindmap', label: IC('brain') + ' 生成思维导图', kind: 'action', act: 'aiMindmap', group: 'ai' },
+  { id: 'aiRewriteZhihu', label: IC('hash') + ' 知乎体', kind: 'action', act: 'aiRewriteZhihu', group: 'ai' },
+  { id: 'aiRewriteTwitter', label: IC('twitter') + ' Twitter Thread', kind: 'action', act: 'aiRewriteTwitter', group: 'ai' },
+  { id: 'aiSettings', label: IC('settings') + ' AI 设置（BYOK）', kind: 'action', act: 'aiSettings', group: 'ai' },
 ];
 const QUICK_GROUPS = [
   { g: 'general', label: '常用' },
@@ -5353,8 +5360,10 @@ function updateNasMenuHint() {
   const suffix = configured ? '' : '（需凭据）';
   const dl = document.querySelector('[data-act="nas-download"]');
   const ul = document.querySelector('[data-act="nas-upload"]');
-  if (dl) dl.textContent = '📥 从 NAS 取回' + suffix;
-  if (ul) ul.textContent = '📤 存到 NAS' + suffix;
+  // 用「图标 + 文本节点」拼接而不是 innerHTML：suffix 里可能带文件名等外部内容，
+  // 走 innerHTML 就等于把用户数据当 HTML 解析。
+  if (dl) { dl.innerHTML = IC('download') + ' 从 NAS 取回'; dl.appendChild(document.createTextNode(suffix)); }
+  if (ul) { ul.innerHTML = IC('upload') + ' 存到 NAS'; ul.appendChild(document.createTextNode(suffix)); }
 }
 updateNasMenuHint();
 // PWA 从后台被唤起时不会重新加载页面，但 localStorage 可能已经被改过
@@ -6016,7 +6025,8 @@ function capturePublishTokenFromUrl() {
 function updatePublishKeyHint() {
   var el = document.getElementById('menuPubKey');
   if (!el) return;
-  el.textContent = '🔑 发布令牌：' + (publishToken() ? '已配置' : '未配');
+  el.innerHTML = IC('key') + ' 发布令牌：';
+  el.appendChild(document.createTextNode(publishToken() ? '已配置' : '未配'));
 }
 // 编辑/清除发布令牌（PWA 里唯一的配置入口）
 async function editPublishToken() {
