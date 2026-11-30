@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.11';
+const APP_VERSION = '5.12';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -2437,9 +2437,19 @@ function applyWrap() {
 }
 
 // === SECTION: 统计 / 行号 / 光标位置 ===
+/* 字数显示：过万的换算成「x.x 万字」，否则状态栏会被 5 位数字撑得很长，
+   在窄屏上还会把「待编辑 / 版本号」挤掉。
+   一万整不写「1.0 万字」而是「1 万字」——去掉尾随的 .0。
+   边界：9999 → 9999 字；10000 → 1 万字；12345 → 1.2 万字；123456 → 12.3 万字。 */
+function fmtWordCount(n) {
+  const num = Number(n) || 0;
+  if (num < 10000) return num + ' 字';
+  return (num / 10000).toFixed(1).replace(/\.0$/, '') + ' 万字';
+}
+
 function updateStats() {
   const r = countWords(editor.value);          // 统计口径（CJK 按字 / 其余按词）在 md-core 里，有单测
-  const txt = r.words + ' 字 · ' + r.readMin + ' 分';
+  const txt = fmtWordCount(r.words) + ' · ' + r.readMin + ' 分';
   $('#stat').textContent = txt;
   const ri = $('#readInfo'); if (ri) ri.textContent = txt;   // 预览模式底部栏复用同一数据
 }
