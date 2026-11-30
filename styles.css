@@ -125,15 +125,21 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
   box-shadow: var(--shadow); padding: 4px; min-width: 210px;
   max-height: calc(100dvh - 120px); overflow-y: auto; -webkit-overflow-scrolling: touch;
 }
+/* 菜单项布局：图标贴左，快捷键 + 文字整块贴右。
+   为什么用 order 而不是改 DOM：菜单文字是按钮里的**匿名文本节点**，匿名 flex item
+   的 order 恒为 0 且没法单独设样式，所以只能让 kbd 排到它前面（order:-1），
+   再用图标上的 margin-right:auto 把「kbd + 文字」整体推到右边。
+   这样带快捷键和不带快捷键的项，文字都右对齐，看起来像一套系统的菜单。 */
 .menu button {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
   width: 100%; text-align: left; border: 0; background: transparent;
   color: var(--text); padding: 8px 12px; border-radius: 6px; cursor: pointer;
   font-size: 13px; font-weight: 500;
   white-space: nowrap;
 }
+.menu button > .ic { order: -2; margin-right: auto; }
 .menu .kbd {
-  flex: 0 0 auto; margin-left: auto; padding: 1px 6px; min-width: 22px; text-align: center;
+  flex: 0 0 auto; order: -1; padding: 1px 6px; min-width: 22px; text-align: center;
   font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--text-dim); background: var(--bg-soft);
   border: 1px solid var(--border); border-radius: 5px; letter-spacing: .3px;
