@@ -110,8 +110,15 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
 .btn.icon { padding: 7px 10px; font-size: 15px; background: transparent; border-color: transparent; }
 .btn.icon:hover { background: var(--bg-elev); border-color: var(--border); color: var(--accent-soft); }
 /* 视图切换：单按钮循环（手机只占一格，绝不拆成 3 段），做成轻微凸起的小胶囊 */
-.btn.view { min-width: 52px; text-align: center; background: var(--bg-elev); border-color: var(--border); font-weight: 600; }
-.btn.view:hover { border-color: var(--accent-soft); color: var(--accent-soft); }
+/* 「分屏 / 预览 / 编辑」切换按钮：跟工具栏里其它按钮一样做成无底无框。
+   原来给它填了 var(--bg-elev) 加一圈边框，深色主题下就是一撮比周围亮一档的
+   实心方块，夹在一排无底图标中间特别扎眼。它的状态已经写在按钮文字里
+   （分屏 / 预览 / 编辑），不需要靠底色再表达一次。 */
+.btn.view { min-width: 52px; text-align: center; font-weight: 600;
+  background: transparent; border-color: transparent; color: var(--text); }
+.btn.view:hover, .btn.view:focus-visible {
+  background: var(--bg-elev); border-color: var(--border); color: var(--accent-soft);
+}
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-soft); color: #fff; }
 .sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; flex: 0 0 auto; }
