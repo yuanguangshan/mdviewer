@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.3';
+const APP_VERSION = '5.4';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7211,12 +7211,19 @@ async function renderLibrary() {
     const avatar = document.createElement('span');
     avatar.className = 'lib-avatar';
     avatar.textContent = (d.name || '未').trim().charAt(0).toUpperCase();
+    // 两行结构：第一行只有标题（独占整行宽度），第二行是时间 + 操作按钮。
+    // 以前四个按钮和标题挤在同一行，文件名只剩几个汉字；拆成两行后标题能完整显示，
+    // 按钮也不用藏起来（藏起来要点两下才打开文档，体验反而差）。
     const open = document.createElement('button');
     open.className = 'lib-item-open';
-    open.innerHTML = '<span class="lib-item-name"></span><span class="lib-item-time"></span>';
+    open.innerHTML = '<span class="lib-item-name"></span>';
     const name = d.name || '未命名.md';
     open.querySelector('.lib-item-name').textContent = name;
-    const timeEl = open.querySelector('.lib-item-time');
+
+    const meta = document.createElement('span');
+    meta.className = 'lib-meta';
+    const timeEl = document.createElement('span');
+    timeEl.className = 'lib-item-time';
     // 若仅正文命中（文件名未命中），副标题改为展示带高亮的正文摘要
     const content = d.content || '';
     if (kw && !name.toLowerCase().includes(kw) && content.toLowerCase().includes(kw)) {
@@ -7226,15 +7233,19 @@ async function renderLibrary() {
       timeEl.classList.remove('is-snippet');
       timeEl.textContent = fmtTime(d.updatedAt || Date.now());
     }
+
     const acts = document.createElement('span');
     acts.className = 'lib-item-actions';
     acts.innerHTML = '<button class="lib-act" data-act="history" title="版本历史">' + IC('history') + '</button>'
       + '<button class="lib-act" data-act="download" title="下载为 .md">' + IC('download') + '</button>'
       + '<button class="lib-act" data-act="rename" title="重命名">' + IC('pencil') + '</button>'
       + '<button class="lib-act" data-act="delete" title="删除">' + IC('trash') + '</button>';
+
+    meta.appendChild(timeEl);
+    meta.appendChild(acts);
     li.appendChild(avatar);
     li.appendChild(open);
-    li.appendChild(acts);
+    li.appendChild(meta);
     libList.appendChild(li);
   });
   libEmpty.hidden = libDocsCache.length > 0;
@@ -7269,24 +7280,6 @@ async function openLibDoc(id) {
     openLibDocData(doc);
   } catch (_) { flash('打开失败'); }
 }
-/* 触屏上操作按钮默认不显示（CSS 里 opacity:0），点一下该行才选中显示。
-   桌面有 hover 不需要这一步，所以只在 (hover: none) 的设备上生效。
-   为什么要「点两下才打开」：一行四个按钮常显时文件名被挤得只剩几个汉字，
-   与其永远挤着，不如让它按需出现 —— 选中的视觉反馈是整行底色变淡紫 + 按钮浮现。 */
-const isTouchUI = () => {
-  try { return window.matchMedia('(hover: none)').matches; } catch (_) { return false; }
-};
-function selectLibItem(item) {
-  libList.querySelectorAll('.lib-item.sel').forEach((el) => { if (el !== item) el.classList.remove('sel'); });
-  item.classList.add('sel');
-}
-function clearLibSel() {
-  libList.querySelectorAll('.lib-item.sel').forEach((el) => el.classList.remove('sel'));
-}
-document.addEventListener('click', (e) => {
-  if (!e.target.closest || !e.target.closest('.lib-item')) clearLibSel();
-}, true);
-
 libList.addEventListener('click', (e) => {
   const item = e.target.closest('.lib-item');
   if (!item) return;
@@ -7298,12 +7291,6 @@ libList.addEventListener('click', (e) => {
     else if (act === 'download') downloadLibDoc(id);
     else if (act === 'rename') renameLibDoc(id);
     else if (act === 'delete') deleteLibDoc(id);
-    return;
-  }
-  // 触屏：第一次点只是选中（把操作按钮叫出来），再点同一行才真正打开
-  if (isTouchUI() && !item.classList.contains('sel')) {
-    e.preventDefault();
-    selectLibItem(item);
     return;
   }
   openLibDoc(id);

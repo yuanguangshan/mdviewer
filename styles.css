@@ -1364,15 +1364,9 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 .lib-list {
   list-style: none; margin: 0; padding: 8px; overflow-y: auto; flex: 1; min-height: 0;
 }
-.lib-item {
-  display: flex; align-items: stretch; gap: 4px;
-  padding: 4px; border-radius: 10px;
-}
-.lib-item:hover { background: var(--bg-elev); }
-.lib-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 /* 文档头像：首字母色块，无图也好看 */
 .lib-avatar {
-  flex: 0 0 auto; align-self: center;
+  align-self: center;
   width: 30px; height: 30px; border-radius: 8px; margin-left: 4px;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 700; color: #fff;
@@ -1399,30 +1393,28 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   background: rgba(99,102,241,.22); color: var(--accent-soft);
   border-radius: 3px; padding: 0 1px; font-weight: 700;
 }
-/* 文档行的操作按钮（版本历史 / 下载 / 重命名 / 删除）默认不显示：
-   一行四个按钮太占宽度，文件名被挤得只剩几个字。改成按需出现 ——
-   · 桌面：鼠标悬停显示
-   · 触屏：没有 hover，点一下选中该行才显示（再点一下标题才打开文档）
-   · 当前打开的文档（.active）常态显示，因为它最可能被操作
-   opacity + pointer-events 而不是 display:none：保留占位，行高不会跳动。 */
-.lib-item-actions {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 2px;
-  opacity: 0; pointer-events: none; transition: opacity .12s ease;
+/* 文档行两行布局：第一行标题独占宽度，第二行时间 + 操作按钮。
+   网格而不是 flex：avatar 要跨两行、右侧第二行的按钮要贴右边，
+   用 grid 的 grid-row/grid-column 直接指定比 flex-wrap 猜换行可靠。
+   minmax(0,1fr) 而不是 1fr —— 不然长文件名会把网格撑破（flex 的 min-width:0 同一个坑）。 */
+.lib-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px; row-gap: 1px;
+  align-items: center;
+  padding: 6px; border-radius: 10px;
+  cursor: pointer;
 }
-.lib-item:hover .lib-item-actions,
-.lib-item.active .lib-item-actions,
-.lib-item.sel .lib-item-actions,
-.lib-item:focus-within .lib-item-actions { opacity: 1; pointer-events: auto; }
-/* 触屏设备的 :hover 会「粘住」（点过一次就一直算 hover），必须排除 */
-@media (hover: none) {
-  .lib-item:hover .lib-item-actions { opacity: 0; pointer-events: none; }
-  .lib-item.active .lib-item-actions,
-  .lib-item.sel .lib-item-actions,
-  .lib-item:focus-within .lib-item-actions { opacity: 1; pointer-events: auto; }
+.lib-item:hover { background: var(--bg-elev); }
+.lib-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.lib-avatar { grid-column: 1; grid-row: 1 / span 2; }
+.lib-item-open { grid-column: 2; grid-row: 1; }
+.lib-meta {
+  grid-column: 2; grid-row: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; min-width: 0;
 }
-.lib-item { cursor: pointer; }
-.lib-item.sel { background: color-mix(in srgb, var(--accent) 9%, transparent); }
-
+.lib-item-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
 .lib-act {
   appearance: none; border: 0; background: transparent; color: var(--text-dim);
   font-size: 13px; line-height: 1; cursor: pointer; padding: 6px 7px; border-radius: 7px;
@@ -1792,7 +1784,7 @@ select:focus-visible,
 /* 4) 长列表渲染优化：文库条目离屏时不参与布局/绘制（文档上千篇时滚动更稳） */
 .lib-item {
   content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
+  contain-intrinsic-size: auto 68px;
 }
 
 
