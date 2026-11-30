@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.0';
+const APP_VERSION = '5.1';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -369,7 +369,7 @@ function setupAudioDock() {
     + '<span class="ad-title">♪</span>'
     + '<input class="ad-seek" type="range" min="0" max="1000" value="0" step="1">'
     + '<span class="ad-time">0:00</span>'
-    + '<button class="ad-close" title="关闭">✕</button>';
+    + '<button class="ad-close" title="关闭">' + IC('x') + '</button>';
   document.body.appendChild(dock);
   audioDock = dock;
   const toggle = dock.querySelector('.ad-toggle');
@@ -963,10 +963,10 @@ function renderMarkdown(opts) {
   // --- 空状态：展示欢迎卡片，而非斜体占位符 ---
   if (!src.trim()) {
     html = '<div class="welcome-card">'
-      + '<div class="welcome-emoji">✍️</div>'
+      + '<div class="welcome-emoji">' + IC('pen') + '</div>'
       + '<h2>开始创作</h2>'
       + '<p class="welcome-sub">支持 <kbd>Ctrl+S</kbd> 保存 · <kbd>Ctrl+O</kbd> 打开</p>'
-      + '<p class="welcome-note">拖拽/粘贴图片 · 语法高亮 · 多主题预览 · 🗄️ 文库自动回写</p>'
+      + '<p class="welcome-note">拖拽/粘贴图片 · 语法高亮 · 多主题预览 · 文库自动回写</p>'
       + '</div>';
   } else {
     try {
@@ -7228,10 +7228,10 @@ async function renderLibrary() {
     }
     const acts = document.createElement('span');
     acts.className = 'lib-item-actions';
-    acts.innerHTML = '<button class="lib-act" data-act="history" title="版本历史">⏱️</button>'
-      + '<button class="lib-act" data-act="download" title="下载为 .md">⬇️</button>'
-      + '<button class="lib-act" data-act="rename" title="重命名">✏️</button>'
-      + '<button class="lib-act" data-act="delete" title="删除">🗑</button>';
+    acts.innerHTML = '<button class="lib-act" data-act="history" title="版本历史">' + IC('history') + '</button>'
+      + '<button class="lib-act" data-act="download" title="下载为 .md">' + IC('download') + '</button>'
+      + '<button class="lib-act" data-act="rename" title="重命名">' + IC('pencil') + '</button>'
+      + '<button class="lib-act" data-act="delete" title="删除">' + IC('trash') + '</button>';
     li.appendChild(avatar);
     li.appendChild(open);
     li.appendChild(acts);

@@ -558,7 +558,10 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 320px; text-align: center; padding: 24px; color: var(--text-dim);
 }
-.welcome-emoji { font-size: 56px; margin-bottom: 12px; opacity: .75; }
+/* 空状态的大图标：原来放的是 emoji，字号就是尺寸；换成 SVG 后要用 width/height 定尺寸，
+   否则会退回 .ic 的 18px，在 56px 的留白里显得特别小。 */
+.welcome-emoji { margin-bottom: 12px; opacity: .75; display: flex; justify-content: center; }
+.welcome-emoji .ic { width: 56px; height: 56px; stroke-width: 1.4; }
 .welcome-card h2 { margin: 0 0 8px; font-weight: 600; color: var(--text); border: 0; padding: 0; }
 .welcome-sub { margin: 0 0 4px; font-size: 14px; }
 .welcome-note { margin: 0; font-size: 13px; }

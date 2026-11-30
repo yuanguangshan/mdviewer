@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1115" />
   <!-- app-version：与 app.js 里的 APP_VERSION 比对，缓存错位时给出明确提示 -->
-  <meta name="app-version" content="5.0" />
+  <meta name="app-version" content="5.1" />
   <meta name="description" content="雨轩编辑器（mdviewer）：本地优先、离线可用的 PWA Markdown 写作工具，支持实时预览、数学公式、图表、AI 续写与文库同步。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="雨轩编辑器 mdviewer" />
@@ -17,7 +17,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icons/icon-192.png?v=4.56" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png?v=4.56" />
-  <link rel="stylesheet" href="./styles.css?v=5.0" />
+  <link rel="stylesheet" href="./styles.css?v=5.1" />
   <!-- 防 FOUC：在 body 出现前尽早按「本地偏好 → 系统主题」着色 -->
   <script>
     (function () {
@@ -32,13 +32,13 @@
     })();
   </script>
   <!-- 第三方库已本地化（vendor/），确保完全离线可用；小库 defer 并行下载不阻塞解析 -->
-  <script defer src="./vendor/marked.min.js?v=5.0"></script>
-  <script defer src="./vendor/highlight.min.js?v=5.0"></script>
-  <script defer src="./vendor/purify.min.js?v=5.0"></script>
+  <script defer src="./vendor/marked.min.js?v=5.1"></script>
+  <script defer src="./vendor/highlight.min.js?v=5.1"></script>
+  <script defer src="./vendor/purify.min.js?v=5.1"></script>
   <!-- 纯函数内核（可被 node --test 单测）；必须早于 app.js 加载 -->
-  <script defer src="./lib/md-core.js?v=5.0"></script>
+  <script defer src="./lib/md-core.js?v=5.1"></script>
   <!-- 取文安检规则（与 ops/serve-web.js、worker 共用同一份，前端只用于预检 + 错误文案） -->
-  <script defer src="./lib/fetch-guard.js?v=5.0"></script>
+  <script defer src="./lib/fetch-guard.js?v=5.1"></script>
   <!-- mermaid / html2pdf 体积大（合计 ~4MB）且非首屏必需，改为按需懒加载（见 app.js），不再这里同步加载 -->
 </head>
 <body>
@@ -97,6 +97,8 @@
 <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></symbol>
 <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M3 21v-5h5M21 3v5h-5"/></symbol>
 <symbol id="i-twitter" viewBox="0 0 24 24"><path d="M21 5.6a7 7 0 0 1-2 .6 3.5 3.5 0 0 0 1.5-1.9 7 7 0 0 1-2.2.8 3.5 3.5 0 0 0-6 3.2A9.9 9.9 0 0 1 5 4.6a3.5 3.5 0 0 0 1.1 4.7 3.5 3.5 0 0 1-1.6-.4 3.5 3.5 0 0 0 2.8 3.4 3.5 3.5 0 0 1-1.6.1 3.5 3.5 0 0 0 3.3 2.4A7 7 0 0 1 3 16.4a9.9 9.9 0 0 0 5.4 1.6c6.4 0 10-5.4 9.8-10.2A7 7 0 0 0 21 5.6z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></symbol>
 <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5"/><path d="M13 17h6"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9"/><path d="M8 5L4 9l4 4"/></symbol>
 </svg>
@@ -151,7 +153,7 @@
             <!-- AI -->
             <div class="menu-label" role="presentation">AI</div>
             <button role="menuitem" data-sub="ai" aria-haspopup="true" aria-expanded="false">
-              <span class="mi-label"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg> AI 智能助理 ▸</span>
+              <svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="mi-label"> AI 智能助理 ▸</span>
               <span class="mi-model" id="aiMenuModel">free</span>
             </button>
 
@@ -164,10 +166,10 @@
 
             <!-- 导出 -->
             <div class="menu-label" role="presentation">导出</div>
-            <button role="menuitem" data-act="md"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg> 导出 Markdown（.md）</button>
-            <button role="menuitem" data-act="html"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg> 导出 HTML（.html）</button>
+            <button role="menuitem" data-act="md"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg> 导出 Markdown</button>
+            <button role="menuitem" data-act="html"><svg class="ic" aria-hidden="true"><use href="#i-file-text"/></svg> 导出 HTML</button>
             <button role="menuitem" data-act="pdf" title="导出为 PDF（打印引擎渲染，公式/代码高亮保留）"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg> 导出 PDF</button>
-            <button role="menuitem" data-act="txt"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 导出纯文本（.txt）</button>
+            <button role="menuitem" data-act="txt"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg> 导出纯文本</button>
             <button role="menuitem" data-act="copytext"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制纯文本</button>
             <button role="menuitem" data-act="copymd"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制 Markdown</button>
             <button role="menuitem" data-act="copy"><svg class="ic" aria-hidden="true"><use href="#i-clipboard"/></svg> 复制 HTML</button>
@@ -177,7 +179,7 @@
             <div class="menu-label" role="presentation">同步与备份</div>
             <button role="menuitem" data-act="nas-upload"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> 存到 NAS</button>
             <button role="menuitem" data-act="nas-download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> 从 NAS 取回</button>
-            <button role="menuitem" data-act="capsule" title="把剪贴板内容同步到配对码相同的设备（明文存你自己的 NAS，不加密）">⏳ 时光胶囊</button>
+            <button role="menuitem" data-act="capsule" title="把剪贴板内容同步到配对码相同的设备（明文存你自己的 NAS，不加密）"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg> 时光胶囊</button>
             <button role="menuitem" data-act="fetch-url" title="粘贴任意 https 网址，以只读方式渲染其中的 Markdown"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg> 从网址打开（只读）</button>
             <button role="menuitem" data-act="cfg-export" title="把主题、字号、布局、快捷菜单等偏好设置导出到 NAS，换设备一键恢复"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> 导出配置到 NAS</button>
             <button role="menuitem" data-act="cfg-import" title="从 NAS 读取配置文件并恢复（自动找最新一份）"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> 从 NAS 恢复配置</button>
@@ -186,7 +188,7 @@
 
             <!-- 设置 -->
             <div class="menu-label" role="presentation">设置</div>
-            <button role="menuitem" data-sub="format" aria-haspopup="true" aria-expanded="false">🅰️ 格式 ▸</button>
+            <button role="menuitem" data-sub="format" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg> 格式 ▸</button>
             <button role="menuitem" data-act="fb-customize"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg> 自定义格式刷</button>
             <button role="menuitem" data-sub="theme" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-contrast"/></svg> 主题设置 ▸</button>
             <button role="menuitem" data-sub="settings" aria-haspopup="true" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg> 开关设置 ▸</button>
@@ -229,7 +231,7 @@
           <div class="menu sub" id="sub-format" role="menu" aria-label="格式" hidden>
             <button role="menuitem" data-action="fmtBold">B 加粗</button>
             <button role="menuitem" data-action="fmtItalic">I 斜体</button>
-            <button role="menuitem" data-action="fmtCode">⌨️ 行内代码</button>
+            <button role="menuitem" data-action="fmtCode"><svg class="ic" aria-hidden="true"><use href="#i-terminal"/></svg> 行内代码</button>
             <button role="menuitem" data-action="fmtLink"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg> 链接</button>
             <button role="menuitem" data-action="fmtImage"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg> 图片</button>
             <div class="menu-sep"></div>
@@ -307,7 +309,7 @@
       <span id="readInfo" hidden>0 字 · 0 分</span>
       <span id="saveState">就绪</span>
       <span id="syncDot" class="sync-dot" data-state="idle" title="NAS 同步：就绪"></span>
-      <span class="version">v5.0</span>
+      <span class="version">v5.1</span>
     </footer>
     <button id="btnFullscreen" class="fs-float" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg></button>
     <button id="btnExitFullscreen" class="exit-fs" hidden title="退出全屏 (Esc)" aria-label="退出全屏"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -326,7 +328,7 @@
   <aside class="lib-drawer" id="libDrawer" aria-hidden="true" aria-label="文库">
     <div class="lib-head">
       <div class="lib-head-left">
-        <div class="lib-title">🗄️ 文库</div>
+        <div class="lib-title"><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg> 文库</div>
         <span class="lib-subtitle" id="libSubtitle">本地文档库</span>
       </div>
       <div class="lib-head-right">
@@ -355,7 +357,7 @@
         </g>
       </svg>
       <p>文库还是空的</p>
-      <span>点「＋ 新建」开始第一篇，或「⬆️ 上传」导入本地文档。</span>
+      <span>点「＋ 新建」开始第一篇，或「上传」导入本地文档。</span>
     </div>
     <div class="lib-music" id="libMusic" hidden>
       <div class="lib-music-head">
@@ -367,7 +369,7 @@
     <footer class="lib-foot">
       <span class="lib-foot-count">共 <span id="libFootCount">0</span> 篇</span>
       <button class="lib-gc-btn" id="libGc" title="清理未被任何文档引用的孤儿图片，释放本地空间" aria-label="清理孤儿图片"><svg class="ic" aria-hidden="true"><use href="#i-eraser"/></svg> 清理图片</button>
-      <span class="lib-foot-note" title="文档优先保存在本机；配置 NAS 后会自动增量同步">🔒 本地优先 · NAS 同步可选</span>
+      <span class="lib-foot-note" title="文档优先保存在本机；配置 NAS 后会自动增量同步"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg> 本地优先 · NAS 同步可选</span>
     </footer>
   </aside>
   <input type="file" id="libFileInput" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden />
@@ -375,7 +377,7 @@
   <!-- 目录：右侧大纲抽屉（阅读长文时快速跳转章节，随预览滚动高亮当前所在） -->
   <aside class="toc-drawer" id="tocDrawer" aria-hidden="true" aria-label="目录">
     <div class="toc-head">
-      <div class="toc-title">📖 目录</div>
+      <div class="toc-title"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg> 目录</div>
       <button class="toc-close" id="tocClose" title="关闭目录 (Esc)" aria-label="关闭目录"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
     <nav class="toc-list" id="tocList" aria-label="文章大纲"></nav>
@@ -417,15 +419,15 @@
       </span>
       <div class="asp-modes">
         <label class="asp-auto" title="开启后，每章插入正文即自动续写下一章，写作面板常显"><input type="checkbox" id="aspAuto"> <svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg> 自动续写</label>
-        <label class="asp-auto" title="开启后，生成完成自动应用本章并暂停 10 秒再续写下一章，全程无需点击"><input type="checkbox" id="aspFullAuto"> ⏩ 全自动写作</label>
+        <label class="asp-auto" title="开启后，生成完成自动应用本章并暂停 10 秒再续写下一章，全程无需点击"><input type="checkbox" id="aspFullAuto"> <svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg> 全自动写作</label>
       </div>
       <button id="aspStop" type="button" class="asp-stop" title="停止生成">■</button>
     </div>
     <div id="aspBody" class="asp-body"><span id="aspCaret" class="asp-caret"></span></div>
     <div id="aspAutoBar" class="asp-autobar" hidden>
       <span id="aspCountdown" class="asp-countdown">⏳ 10 秒后继续下一章…</span>
-      <button id="aspSkip" type="button" class="asp-skip">⏩ 立即继续</button>
-      <button id="aspStopAuto" type="button" class="asp-stopauto">⏹ 停止</button>
+      <button id="aspSkip" type="button" class="asp-skip"><svg class="ic" aria-hidden="true"><use href="#i-trending-up"/></svg> 立即继续</button>
+      <button id="aspStopAuto" type="button" class="asp-stopauto"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg> 停止</button>
     </div>
     <div class="asp-foot">
       <button id="aspCancel" type="button" class="asp-cancel">取消</button>
@@ -438,7 +440,7 @@
   <!-- AI 提示词输入容器：无选中文字且剪贴板为空时询问用户 -->
   <div class="modal" id="aiPromptModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="输入提示词">
-      <div class="modal-title">💡 输入主题或提示词</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-lightbulb"/></svg>输入主题或提示词</div>
       <p class="modal-desc" id="aiPromptDesc">未检测到选中文字或剪贴板内容，请直接输入。</p>
       <textarea id="aiPromptInput" rows="5" placeholder="例如：写一篇关于 AI 写作工具对比的文章…" spellcheck="false"></textarea>
       <div class="modal-actions">
@@ -499,7 +501,7 @@
   <!-- 格式刷自定义弹窗：勾选要在格式刷上显示的常用工具（文本格式 + AI 动作） -->
   <div class="modal" id="fbCustomizeModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="自定义格式刷">
-      <div class="modal-title">🎨 自定义格式刷</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg>自定义格式刷</div>
       <p class="modal-desc">勾选你常用的工具，保存后会在划词格式刷上直接显示（左侧文本格式，右侧 AI 动作）。</p>
       <div id="fbCustList" class="fb-cust-list"></div>
       <div class="modal-actions">
@@ -513,7 +515,7 @@
   <!-- 左上角 logo 快捷菜单自定义：勾选常用功能（取自右上角「⋯」菜单） -->
   <div class="modal" id="quickCustomizeModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="自定义常用菜单">
-      <div class="modal-title">⚙ 自定义常用菜单</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>自定义常用菜单</div>
       <p class="modal-desc">勾选你常用的功能，保存后会显示在左上角 logo 点击展开的快捷菜单里（选项取自右上角「⋯」菜单）。</p>
       <div id="quickCustList" class="fb-cust-list"></div>
       <div class="modal-actions">
@@ -527,7 +529,7 @@
   <!-- 微信协作分享弹窗：明文可见链接 + 复制按钮，不依赖 prompt/clipboard 静默 -->
   <div class="modal" id="shareModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="协作链接">
-      <div class="modal-title">🔗 协作链接已生成</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>协作链接已生成</div>
       <p class="modal-desc">复制下面的链接，发到微信给好友即可共同编辑。链接即密码，请勿外泄。</p>
       <textarea id="shareUrlText" class="share-url" readonly rows="3" aria-label="协作链接" spellcheck="false"></textarea>
       <div id="shareTip" class="share-tip"></div>
@@ -541,7 +543,7 @@
   <!-- 发布到博客结果：成功链接 + 复制 / 打开 -->
   <div class="modal" id="blogPublishModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="发布到博客">
-      <div class="modal-title">📝 发布到博客</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-notes"/></svg>发布到博客</div>
       <p class="modal-desc">文章已发布，点击下方链接查看。链接已自动复制。</p>
       <textarea id="blogUrlText" class="share-url" readonly rows="3" aria-label="博客链接" spellcheck="false"></textarea>
       <div class="modal-actions">
@@ -555,7 +557,7 @@
   <!-- 保存到 IMA 笔记 结果弹窗 -->
   <div class="modal" id="imaResultModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="保存到 IMA 笔记">
-      <div class="modal-title">💾 已保存到 IMA 笔记</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>已保存到 IMA 笔记</div>
       <p class="modal-desc">笔记已存入腾讯 ima AI 笔记，点击下方链接查看。链接已自动复制。</p>
       <label for="imaResultTitle">标题</label>
       <input id="imaResultTitle" type="text" readonly spellcheck="false" />
@@ -579,7 +581,7 @@
   <!-- 背景图片设置弹窗 -->
   <div class="modal" id="bgModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="设置背景图片">
-      <div class="modal-title">🖼️ 设置背景图片</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>设置背景图片</div>
       <p class="modal-desc">上传一张本地图片，或填一个图片链接作为整个编辑器的背景。本地图片仅保存在本机，不上传任何服务器。</p>
       <div class="bg-preview" id="bgPreview"><span class="bg-preview-empty">尚未设置背景</span></div>
       <!-- 用 <label for> 而不是 <button>+JS click()：iOS/Safari 的 PWA 里，
@@ -630,7 +632,7 @@
   <!-- 时光胶囊：剪贴板内容经 NAS 同步，配对码只作分组标识（2026-11-09 起改为明文，不加密） -->
   <div class="modal" id="capModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="时光胶囊">
-      <div class="modal-title">⏳ 时光胶囊</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg> 时光胶囊</div>
       <p class="modal-desc">剪贴板内容以 JSON 明文存在你自己 NAS 的 uploads/ 里，配对码只用来分组：其他设备填同一个配对码即可看到同一条时间线。<b>别放密码、密钥这类东西。</b></p>
 
       <div class="cap-bar">
@@ -675,7 +677,7 @@
   <!-- 正文字号与颜色弹窗：仅影响预览正文，不改 Markdown 源文件 -->
   <div class="modal" id="textStyleModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="正文字号与颜色">
-      <div class="modal-title">🔠 正文字号与颜色</div>
+      <div class="modal-title"><svg class="ic" aria-hidden="true"><use href="#i-type"/></svg>正文字号与颜色</div>
       <p class="modal-desc">仅影响右侧预览的正文排版，不会修改 Markdown 源文件；设置保存在本机。标题、链接与代码块保留当前主题配色。</p>
       <div class="ts-preview" id="tsPreview">
         <div class="ts-preview-label">实时预览</div>
@@ -713,6 +715,6 @@
     </div>
   </div>
 
-  <script defer src="./app.js?v=5.0"></script>
+  <script defer src="./app.js?v=5.1"></script>
 </body>
 </html>
