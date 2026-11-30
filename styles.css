@@ -1374,15 +1374,19 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   user-select: none;
 }
 .lib-item-open {
-  flex: 1; min-width: 0; text-align: left;
-  display: flex; flex-direction: column; gap: 3px;
+  min-width: 0; text-align: left;
+  display: block;
   border: 0; background: transparent; color: var(--text);
-  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  /* 左右 padding 必须是 0：这一行和下面 .lib-meta 的左边缘要对齐，
+     原来留着 10px，标题就比时间往右缩了一格。上下留 2px 是为了点按区域。 */
+  padding: 2px 0; border-radius: 8px; cursor: pointer;
 }
 .lib-item-open:hover { color: var(--accent-soft); }
 .lib-item-name {
   font-size: 13.5px; font-weight: 600; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
+  /* display:block 不能少：span 默认是 inline，而 overflow/text-overflow 对
+     inline 元素无效 —— 父级从 flex 改成 block 之后，长文件名会直接溢出面板。 */
+  display: block; overflow: hidden; text-overflow: ellipsis;
 }
 .lib-item-time { font-size: 11px; color: var(--text-dim); }
 .lib-item-time.is-snippet {
@@ -1405,6 +1409,11 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   padding: 6px; border-radius: 10px;
   cursor: pointer;
 }
+/* 斑马纹：相邻两条底色差一点点，长列表里眼睛不容易串行。
+   用 color-mix 而不是写死 rgba —— 浅色主题下是极淡的黑、深色主题下是极淡的白，
+   一套值两套主题都对。5% 是试出来的：能分辨行，又不至于让列表花掉。 */
+.lib-item:nth-child(even) { background: color-mix(in srgb, var(--text) 5%, transparent); }
+/* hover 和 active 必须写在斑马纹之后：三者特异性相同（0,2,0），靠顺序决定谁赢 */
 .lib-item:hover { background: var(--bg-elev); }
 .lib-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .lib-avatar { grid-column: 1; grid-row: 1 / span 2; }
