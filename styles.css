@@ -1670,13 +1670,14 @@ body.has-app-bg .gutter,
 body.has-app-bg #editor,
 body.has-app-bg .editor-highlight { background: transparent; }
 
-/* 顶栏与状态栏在背景图模式下用实色，不给磨砂、也不透明。
-   之前这两条栏被 body.has-app-bg 的透明规则抹平了底色（它的特异性高于
-   .toolbar 上的 background: var(--bar-bg)），背景图直接透上来，
-   再叠 .app-bg::after 那层深色遮罩 —— 结果是一块没有边界的半透明暗区，
-   也就是"黑条"。用 var(--bar-bg) 实色覆盖掉，栏本身是干净的一条。 */
+/* 顶栏与状态栏在背景图模式下保持完全透明 —— 和内容区一样，背景图整片透出来。
+   试过三种替代：半透明暗色（就是"黑条"）、磨砂、不透明实色，都不如透明：
+   · 半透明暗色：壁纸顶部本来就偏暗，叠上去更闷
+   · 磨砂：把用户挑的壁纸糊掉了
+   · 不透明实色：整条挡住壁纸，沉浸感全没了
+   这两条栏的边界靠下面那条 border 表达就够了。 */
 body.has-app-bg .toolbar,
-body.has-app-bg .statusbar { background: var(--bar-bg); }
+body.has-app-bg .statusbar { background: transparent; }
 
 /* 编辑器覆盖态：保持 caret / 选区可见 */
 body.has-app-bg .editor-wrap.has-overlay #editor { background: transparent; }
