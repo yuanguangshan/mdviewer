@@ -1290,8 +1290,13 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   position: absolute; top: -4px; right: -4px;
   min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 9px; font-weight: 700; line-height: 1;
-  color: #fff; background: var(--accent); border-radius: 50%;
+  font-size: 9px; font-weight: 600; line-height: 1;
+  /* 用中性灰而不是主题色：原来那枚饱和靛蓝 + 纯白字的角标太抢眼，
+     在一排线性图标里像一颗亮着的通知灯。混入 --text 让深浅两套主题都自动适配：
+     深色下是深灰底 + 浅字，浅色下是灰底 + 深字。 */
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+  background: color-mix(in srgb, var(--text) 18%, var(--bg-soft));
+  border-radius: 50%;
   border: 1.5px solid var(--bg-soft);
 }
 .lib-toggle .lib-count[hidden] { display: none; }
