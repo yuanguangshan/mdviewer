@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.19';
+const APP_VERSION = '5.20';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1221,7 +1221,7 @@ async function readAiAsk(question, contextOverride, opts) {
   // 组装 messages：system 定角色，user 里带原文 + 历史问答 + 本次问题
   const sys = '你是一位博学、简洁的阅读助手。用户会给你一段原文并提问。' +
     '请用中文回答：先一句话点明核心意思，再分点补充必要的背景/术语/例子；' +
-    '不确定的地方直接说不确定，不要编造。总长度控制在 300 字以内，除非用户要求展开。';
+    '不确定的地方直接说不确定，不要编造。总长度控制在 300~500 字，除非用户要求展开。';
   let prompt = '【原文】\n' + context + '\n\n';
   if (readAiMessages.length) {
     prompt += '【之前的对话】\n';
