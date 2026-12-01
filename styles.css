@@ -303,7 +303,10 @@ body.remote-mode .editor-wrap::after {
 [data-theme="light"] .gutter .gl-h5,
 [data-theme="light"] .gutter .gl-h6 { color: #3d7fd0; }
 
-.preview-pane { background: var(--bg-soft); overflow: auto; }
+.preview-pane {
+  background: var(--bg-soft);
+  overflow-y: auto; overflow-x: hidden;   /* 只许竖向滚：横向一律靠换行消化 */
+}
 .preview { padding: 20px 26px; flex: 1; min-width: 0; }
 
 /* ---------- View modes ---------- */
@@ -557,9 +560,23 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 }
 .markdown-body pre {
   background: var(--code-bg); padding: 14px 16px; border-radius: var(--radius);
-  overflow: auto; border: 1px solid var(--border);
+  border: 1px solid var(--border);
+  /* 长行换行而不是横向滚动：手机上横向滚动条既难拖动、又常常把行尾藏起来，
+     读者根本不知道后面还有内容。宁可折行。 */
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+  overflow-x: hidden;
 }
-.markdown-body pre code { background: none; padding: 0; font-size: .92em; }
+.markdown-body pre code {
+  background: none; padding: 0; font-size: .92em;
+  white-space: inherit; overflow-wrap: inherit; word-break: inherit;
+}
+/* 各预览主题都写了 [data-md-theme=x] .markdown-body code { background: ... }，
+   特异性 (0,2,1) 与上面这条相同，靠后定义就赢 —— 于是代码块里每个 token 都带一块底色。
+   以前代码不折行时那是一整条，看不出来；改成折行后按行片段显形，很花。
+   这里再加一层 .preview 把特异性提到 (0,3,1)，稳赢所有主题。 */
+/* 注意 .preview 与 .markdown-body 是同一个元素（<div class="preview markdown-body" id="preview">），
+   所以不能用后代选择器「.preview .markdown-body」，匹配不到。用 id 最稳。 */
+#preview pre code { background: transparent; }
 .markdown-body blockquote {
   margin: .8em 0; padding: .4em 1em; border-left: 4px solid var(--accent);
   color: var(--text-dim); background: var(--bg-elev); border-radius: 0 8px 8px 0;
