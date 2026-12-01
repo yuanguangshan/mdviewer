@@ -520,6 +520,26 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 .modal-title .ic { flex: 0 0 auto; width: 17px; height: 17px; }
 .modal-desc { font-size: 12px; color: var(--text-dim); margin: 6px 0 4px; }
 .modal-box label { display: block; font-size: 12px; font-weight: 600; margin: 12px 0 5px; color: var(--text-soft); }
+/* ============================================================
+   iOS 输入框自动放大
+   Safari 在 input / textarea / select 的 font-size < 16px 时，聚焦会自动把整个页面
+   放大一次（不缩小回来），AI 解读、重命名、搜索这些都要缩手缩脚才能打一个字。
+   唯一的解法就是把字号提到 16px：这里用 max(16px, 1em)，
+   本来已经 ≥16px 的元素不会被缩小，只有小于 16 的会被顶到 16。
+   只在触屏（hover: none）生效，桌面端保持原来的紧凑排版。
+   ============================================================ */
+@media (hover: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea:not(#editor),
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+  /* 排除 #editor：#editor 与 .gutter / .editor-highlight 三者的字号和行高必须严格一致，
+     它的 line-height 是相对值，字号一动行高就跟着动（16px 时变成 25.6px），
+     行号立刻错位。编辑器 15px 在 iOS 上虽然也会触发一次缩放，
+     但那是主编辑区，不能为了不缩放把行号对齐搞坏 —— 要改得三者一起改。 */
+}
+
 .modal-box input { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--bg); color: var(--text);
   font-size: 13px; font-family: var(--mono, ui-monospace, monospace); }
