@@ -1974,46 +1974,83 @@ select:focus-visible,
   position: fixed; z-index: 71; right: 14px; bottom: 14px;
   width: min(460px, calc(100vw - 28px)); max-height: 72vh;
   display: flex; flex-direction: column;
-  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: 0 16px 44px rgba(0,0,0,.42); overflow: hidden;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 24px 60px -16px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.2);
+  overflow: hidden;
 }
 .read-ai-panel[hidden] { display: none; }
-.rap-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.rap-head {
+  display: flex; align-items: center; gap: 7px; padding: 10px 13px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%);
+}
+.rap-head .ic { color: var(--accent-soft); flex: 0 0 auto; }
 /* 标题栏当拖动手柄：光标提示可拖，拖动时禁止选中文字、禁止触发页面滚动 */
 .rap-head.rap-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rap-head.rap-drag.dragging { cursor: grabbing; }
-.rap-title { font-size: 13.5px; font-weight: 600; }
+.rap-title { font-size: 13.5px; font-weight: 700; letter-spacing: .2px; }
 .rap-model { font: 11px/1 var(--mono); color: var(--text-dim); margin-left: auto; }
 .rap-x { border: 0; background: transparent; color: var(--text-dim); font-size: 14px; cursor: pointer; padding: 2px 4px; }
 .rap-quote {
-  margin: 10px 12px 0; padding: 8px 10px; border-left: 3px solid var(--accent-soft);
-  background: var(--bg-soft); border-radius: 0 8px 8px 0;
-  font-size: 12.5px; color: var(--text-dim); line-height: 1.55;
+  margin: 11px 13px 0; padding: 9px 11px; border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-soft));
+  border-radius: 0 8px 8px 0;
+  font-size: 12.5px; color: var(--text-dim); line-height: 1.6;
   max-height: 5.5em; overflow: hidden; white-space: pre-wrap; word-break: break-word;
 }
 .rap-body {
   flex: 1; min-height: 60px; overflow: auto; padding: 10px 12px;
   font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
 }
-.rap-body .rap-q { color: var(--text-dim); font-size: 12.5px; margin: 8px 0 2px; }
-.rap-body .rap-a { margin-bottom: 6px; }
-.rap-ask { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
+/* 问答气泡化：原来问题和回答都是一段纯文本，只有前缀「我：」区分，读着很糊。
+   问题右对齐成淡主题色气泡，回答左对齐、底部一条虚线分隔。 */
+.rap-body .rap-q {
+  font-size: 12.5px; line-height: 1.5;
+  margin: 12px 0 6px auto; width: fit-content; max-width: 86%;
+  padding: 7px 12px;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--text);
+  border-radius: 13px 13px 4px 13px;
+}
+.rap-body .rap-a { margin-bottom: 4px; padding-bottom: 10px; }
+.rap-body .rap-a + .rap-q { margin-top: 14px; }
+.rap-body .rap-a:not(:last-child) {
+  border-bottom: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
+}
+.rap-ask { display: flex; gap: 7px; padding: 9px 13px; border-top: 1px solid var(--border); }
 .rap-ask input {
-  flex: 1; min-width: 0; padding: 7px 9px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--code-bg); color: var(--text); font-size: 13px;
+  flex: 1; min-width: 0; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid transparent; background: var(--bg-soft); color: var(--text); font-size: 13px;
+  transition: border-color .15s, background .15s;
 }
-.rap-ask button { padding: 7px 12px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font-size: 13px; cursor: pointer; }
-.rap-foot { display: flex; gap: 8px; padding: 0 12px 10px; }
+.rap-ask input:focus { outline: none; border-color: var(--accent); background: var(--code-bg); }
+.rap-ask button {
+  padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
+}
+.rap-ask button:hover { background: var(--accent-soft); }
+.rap-ask button:disabled { opacity: .55; cursor: default; }
+/* 底部两个动作降成文字按钮：它们是次要操作，带边框会把视觉重心从回答上拽走 */
+.rap-foot { display: flex; gap: 4px; padding: 0 13px 10px; }
 .rap-foot button {
-  font-size: 12px; padding: 5px 10px; border-radius: 7px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--bg-soft); color: var(--text);
+  font-size: 12px; padding: 5px 9px; border-radius: 7px; cursor: pointer;
+  border: 0; background: transparent; color: var(--text-dim);
+  transition: color .15s, background .15s;
 }
+.rap-foot button:hover { color: var(--accent-soft); background: var(--bg-soft); }
 @media (max-width: 760px) {
   .read-ai-panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 66vh; }
 }
 
 /* AI 解读面板里的 markdown：整体缩小一号，避免抢主体预览的视觉层级 */
-.read-ai-panel .markdown-body { font-size: 13.5px; line-height: 1.65; }
+/* AI 解读面板里的 markdown 不跟随预览主题。
+   各预览主题（github 等）写了 [data-md-theme=x] .markdown-body { color: #1f2328 }，
+   而 data-md-theme 挂在 <html> 上、影响全页面；#rapBody 又带着 markdown-body 类，
+   于是深色 app 主题 + github 预览主题时就是黑字压深底，整段回答看不见。
+   「预览主题」本来就是给 #preview 那块画布配的，不该管面板。 */
+.read-ai-panel { color: var(--text); }
+.read-ai-panel .markdown-body { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+.read-ai-panel .markdown-body a { color: var(--accent-soft); }
 .read-ai-panel .markdown-body > :first-child { margin-top: 0; }
 .read-ai-panel .markdown-body > :last-child { margin-bottom: 0; }
 .read-ai-panel .markdown-body h1,
