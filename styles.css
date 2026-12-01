@@ -1979,6 +1979,9 @@ select:focus-visible,
 }
 .read-ai-panel[hidden] { display: none; }
 .rap-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+/* 标题栏当拖动手柄：光标提示可拖，拖动时禁止选中文字、禁止触发页面滚动 */
+.rap-head.rap-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rap-head.rap-drag.dragging { cursor: grabbing; }
 .rap-title { font-size: 13.5px; font-weight: 600; }
 .rap-model { font: 11px/1 var(--mono); color: var(--text-dim); margin-left: auto; }
 .rap-x { border: 0; background: transparent; color: var(--text-dim); font-size: 14px; cursor: pointer; padding: 2px 4px; }

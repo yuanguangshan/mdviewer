@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.22';
+const APP_VERSION = '5.23';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1152,6 +1152,8 @@ function readAiInit() {
   document.getElementById('rapInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); readAiAsk(e.target.value); }
   });
+  readAiInitDrag();
+
 }
 
 function readAiOnSelectionChange() {
@@ -1184,6 +1186,91 @@ function readAiOnSelectionChange() {
 }
 
 let readAiSeq = 0;   // 每次打开「AI 解读」递增：换一段文字就是新会话，上一段的问答不该串进来
+/* ============ AI 解读面板拖动 ============
+ * 面板固定在右下角会挡住正文，读到后半段时尤其烦人。允许拖标题栏移动。
+ *
+ * 几个必须处理的点：
+ *   · 标题栏里有关闭按钮 —— 在按钮上按下不能开始拖，否则点 X 会拽飞面板
+ *   · 拖完要固定成 left/top 定位并锁住当前宽度，否则媒体查询里的
+ *     right/left/width:auto 会把位置覆盖回去（窄屏那条规则就是）
+ *   · 边界留 40px：面板不能整块拖出视口，否则再也抓不回来
+ *   · 位置存起来，下次打开还在老地方；视口变小后要校正回来
+ */
+const READ_AI_POS_KEY = 'md-read-ai-pos';
+function readAiSavePos() {
+  const panel = document.getElementById('readAiPanel');
+  if (!panel || !panel.style.left) return;
+  try {
+    localStorage.setItem(READ_AI_POS_KEY, JSON.stringify({
+      left: parseInt(panel.style.left, 10) || 0,
+      top: parseInt(panel.style.top, 10) || 0,
+    }));
+  } catch (_) {}
+}
+function readAiApplyPos() {
+  const panel = document.getElementById('readAiPanel');
+  if (!panel) return;
+  let pos = null;
+  try { pos = JSON.parse(localStorage.getItem(READ_AI_POS_KEY) || 'null'); } catch (_) {}
+  if (!pos || typeof pos.left !== 'number') return;
+  const r = panel.getBoundingClientRect();
+  // 视口变小后旧坐标可能出界：夹回可视范围（横向完全在内，纵向至少露出标题栏）
+  const left = Math.max(0, Math.min(pos.left, Math.max(0, innerWidth - r.width)));
+  const top = Math.max(0, Math.min(pos.top, Math.max(0, innerHeight - r.height)));
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+  panel.style.right = 'auto';
+  panel.style.bottom = 'auto';
+  panel.style.width = r.width + 'px';
+}
+function readAiInitDrag() {
+  const panel = document.getElementById('readAiPanel');
+  const head = panel && panel.querySelector('.rap-head');
+  if (!head) return;
+  head.classList.add('rap-drag');
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  head.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;         // 关闭按钮不触发拖动
+    if (e.button !== undefined && e.button !== 0) return;
+    const r = panel.getBoundingClientRect();
+    dragging = true; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+    panel.style.left = r.left + 'px';
+    panel.style.top = r.top + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.width = r.width + 'px';
+    try { head.setPointerCapture(e.pointerId); } catch (_) {}
+    head.classList.add('dragging');
+    e.preventDefault();
+  });
+  head.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const r = panel.getBoundingClientRect();
+    let nx = ox + (e.clientX - sx);
+    let ny = oy + (e.clientY - sy);
+    /* 横向完全不出界：允许拖出去一半会把标题和左侧内容裁掉（试过 -40px 的宽松策略，
+       拖到边缘时「AI 解读」四个字直接看不见了）。纵向只要求标题栏露出来，
+       面板比视口高时才需要它。 */
+    const maxLeft = Math.max(0, innerWidth - r.width);
+    const maxTop = Math.max(0, innerHeight - r.height);
+    nx = Math.max(0, Math.min(nx, maxLeft));
+    ny = Math.max(0, Math.min(ny, maxTop));
+    panel.style.left = nx + 'px';
+    panel.style.top = ny + 'px';
+  });
+  const stop = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    head.classList.remove('dragging');
+    try { head.releasePointerCapture(e.pointerId); } catch (_) {}
+    readAiSavePos();
+  };
+  head.addEventListener('pointerup', stop);
+  head.addEventListener('pointercancel', stop);
+  // 视口变化后校正位置，别让面板卡在屏幕外
+  window.addEventListener('resize', () => { if (panel.style.left) readAiApplyPos(); });
+}
+
 function readAiOpen(text) {
   const panel = document.getElementById('readAiPanel');
   readAiSeq++;
@@ -1198,6 +1285,7 @@ function readAiOpen(text) {
     badge.textContent = cfg.model || 'free';
   }
   panel.hidden = false;
+  readAiApplyPos();          // 恢复上次拖到的位置（没有则保持右下角默认）
   // 首问：让模型直接解读
   readAiAsk('', text);
 }
