@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.20';
+const APP_VERSION = '5.21';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -3895,8 +3895,38 @@ function aiRequestHeaders(endpoint, apiKey) {
   return h;
 }
 
+/* ============ 输入长度保护 ============
+ * 超长输入会被上游按上下文上限截断甚至直接报错（DeepSeek 侧表现为请求失败，
+ * 用户看到的只是一句语焉不详的错误）。在唯一出口这里统一收口：
+ * 超过 AI_MAX_INPUT_CHARS 就按 6:4 保留头尾、中间标注省略，
+ * 并且 toast 告知——不能悄悄截掉，否则用户会以为模型漏读了内容。
+ *
+ * 为什么留尾巴：文章结尾的结论、待润色段落的末句都在尾部，
+ * 只截头部会把最有信息量的部分丢掉。
+ * 统一在 streamAiApi 里做而不是各功能各做一遍：AI 功能有十几个入口，
+ * 漏掉哪个都会在长文档上炸。
+ */
+const AI_MAX_INPUT_CHARS = 10000;
+let aiTruncToastAt = 0;
+function clampAiInput(text) {
+  const s = String(text == null ? '' : text);
+  if (s.length <= AI_MAX_INPUT_CHARS) return s;
+  const head = Math.floor(AI_MAX_INPUT_CHARS * 0.6);
+  const tailLen = AI_MAX_INPUT_CHARS - head - 40;
+  const omitted = s.length - head - tailLen;
+  const now = Date.now();
+  if (now - aiTruncToastAt > 3000) {           // 连续请求时不要刷屏
+    aiTruncToastAt = now;
+    toast('输入过长（' + s.length + ' 字），已保留头尾共约 ' + AI_MAX_INPUT_CHARS + ' 字，中间省略 ' + omitted + ' 字', 'warn', 6000);
+  }
+  return s.slice(0, head) +
+    '\n\n…（原文过长，中间已省略 ' + omitted + ' 字）…\n\n' +
+    s.slice(s.length - tailLen);
+}
+
 async function streamAiApi(promptText, systemPrompt, onToken, opts) {
   opts = opts || {};
+  promptText = clampAiInput(promptText);
   lastAiTruncated = false;
   let cfg = readAiConfig();
   let apiKey = cfg.apiKey;
