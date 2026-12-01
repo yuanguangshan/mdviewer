@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.25';
+const APP_VERSION = '5.26';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1295,6 +1295,9 @@ async function readAiAsk(question, contextOverride, opts) {
   const q = String(question || '').trim();
   const body = document.getElementById('rapBody');
   const input = document.getElementById('rapInput');
+  // 发送即清空输入框：原来只在 finally 里清，也就是等模型整段回答完才消失 ——
+  // 期间输入框被 disabled 且还留着上一个问题，看起来像没发出去。
+  if (q) input.value = '';
 
   // 把用户问题写进面板（首问显示"解读这段"）
   const qEl = document.createElement('div');
