@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.23';
+const APP_VERSION = '5.24';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -473,9 +473,7 @@ function insertPodcastAtTop(url, label) {
   const fm = body.match(/^---\n[\s\S]*?\n---\n?/);   // 兼容 YAML front matter：插在前面之后
   if (fm) body = fm[0] + '\n' + line + '\n\n' + body.slice(fm[0].length);
   else body = line + '\n\n' + body;
-  editor.value = body;
-  afterChange();
-  return true;
+  return applyProgrammatic(body, '插入播客链接');
 }
 // 在光标处（独立成行）插入播客链接，用于手动触发
 function insertPodcastAtCursor(url) {
@@ -4417,9 +4415,9 @@ const AI_ACTIONS = {
       promptText: content,
       onApply: (full) => {
         const block = '> **💡 AI 摘要**\n> ' + full.replace(/\n+/g, '\n> ') + '\n\n---\n\n';
-        editor.value = block + editor.value;
-        editor.selectionStart = editor.selectionEnd = 0;
-        afterChange();
+        // 走 applyProgrammatic 而不是直接赋值：直接改 editor.value 会清空浏览器原生撤销栈，
+        // 自建 undoStack 里也不会有这一步，按 Ctrl+Z 就什么都撤不回来
+        applyProgrammatic(block + editor.value, 'AI 摘要', 0, 0);
         toast('AI 摘要已插入文首', 'ok');
       }
     });
@@ -4592,9 +4590,8 @@ const AI_ACTIONS = {
       onApply: (full) => {
         // 隐形进度标记 + 章正文，统一追加到文档末尾（标记在预览中不可见）
         const insertText = '\n\n<!-- ai-chapter:' + target.num + ' -->\n\n' + full.trim() + '\n';
-        editor.value = editor.value.replace(/\s*$/, '') + insertText;
-        editor.selectionStart = editor.selectionEnd = editor.value.length;
-        afterChange();
+        const nextChap = editor.value.replace(/\s*$/, '') + insertText;
+        applyProgrammatic(nextChap, '续写' + chapLabel, nextChap.length, nextChap.length);
         editor.scrollTop = editor.scrollHeight;
         toast('✍️ ' + chapLabel + ' 已写完并追加到文末', 'ok');
       },
@@ -4649,9 +4646,8 @@ const AI_ACTIONS = {
       onApply: (full) => {
         // 隐形标记 + 后记正文，统一追加到文档末尾（标记在预览中不可见）
         const insertText = '\n\n<!-- ai-epilogue -->\n\n' + full.trim() + '\n';
-        editor.value = editor.value.replace(/\s*$/, '') + insertText;
-        editor.selectionStart = editor.selectionEnd = editor.value.length;
-        afterChange();
+        const nextEpi = editor.value.replace(/\s*$/, '') + insertText;
+        applyProgrammatic(nextEpi, '终章后记', nextEpi.length, nextEpi.length);
         editor.scrollTop = editor.scrollHeight;
         toast('📝 终章后记已追加到文末', 'ok');
         // 自动流程触发：写完后记即结束写作（不再续章），复位开关并隐藏面板
@@ -4772,7 +4768,9 @@ async function testAiConnection() {
   try {
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: aiRequestHeaders(endpoint, apiKey, opts.chatSalt),
+      // 这里没有 opts 作用域（本函数无参数），传一个固定 salt 即可：
+      // 测试连接不需要延续会话，给个稳定值避免每次新开会话就够
+      headers: aiRequestHeaders(endpoint, apiKey, 'test'),
       signal: ctrl.signal,
       body: JSON.stringify({ model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 5, stream: false })
     });

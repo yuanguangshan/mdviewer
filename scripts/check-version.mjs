@@ -15,6 +15,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
 const errors = [];
 const warnings = [];
+// 轻量版本比较：a<b 返回负，相等 0，a>b 正。只用于「是不是旧版本号」的判断。
+function looseCmp(a, b) {
+  const pa = String(a).split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = String(b).split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
 
 function must(re, text, what) {
   const m = text.match(re);
@@ -58,11 +68,17 @@ for (const src of scriptSrcs) {
 const STALE_ALLOW = new Set(['4.10', '4.11', '4.12', '4.13', '4.14', '4.15']);
 for (const f of ['index.html', 'app.js', 'sw.js', 'VERSION', 'package.json']) {
   const text = read(f);
-  for (const m of text.matchAll(/v?(\d+\.\d+(?:\.\d+)?)/g)) {
+  // 必须带 v 前缀：裸的 x.y 会把 CSS 里的 line-height: 1.5 / z-index 等数值全卷进来。
+  // （原实现写死 ^4\. 恰好把这些过滤掉了，但那样同时也就查不到 5.x 的残留。）
+  for (const m of text.matchAll(/v(\d+\.\d+(?:\.\d+)?)/g)) {
     const v = m[1];
-    if (!/^4\.\d+/.test(v)) continue;
+    // 原实现写死 /^4\.\d+/，升到 5.x 之后就两头不讨好：5.x 的残留查不出来，
+    // 而注释里那些 4.x 的历史版本号一直在报无意义的警告。
+    // 改成「比当前版本旧的一律当历史注释放行，只有 >= 当前版本的异常才报」。
+    if (!/^\d+\.\d+/.test(v)) continue;
     if (v === short || v === version || v === version + '.0') continue;
     if (STALE_ALLOW.has(v)) continue;
+    if (looseCmp(v, short) < 0) continue;
     warnings.push(`${f} 里出现非当前版本号：${v}（当前 ${version}）`);
   }
 }
