@@ -83,11 +83,20 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
   position: fixed; right: 18px; z-index: 9999;
   display: inline-flex; align-items: center; justify-content: center;
   width: 38px; height: 38px; border-radius: 50%;
-  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
-  font-size: 15px; line-height: 1; cursor: pointer; box-shadow: var(--shadow);
-  transition: color .15s, border-color .15s, opacity .35s ease;
+  /* 半透明：这几个浮在正文（以及用户设的背景图）上方的圆钮，
+     原来是实色 var(--bg-elev) + 一圈边框 + 重阴影，像贴了一块不透明的圆片。
+     改成半透明底 + 半透明边框 + 轻阴影，能透出一点底下的内容，不抢正文。 */
+  border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  font-size: 15px; line-height: 1; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .16);
+  transition: color .15s, border-color .15s, background .15s, opacity .35s ease;
 }
-.fs-float:hover, .exit-fs:hover { color: var(--accent-soft); border-color: var(--accent-soft); }
+.fs-float:hover, .exit-fs:hover, .toc-fs:hover {
+  color: var(--accent-soft); border-color: var(--accent-soft);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+}
 /* 入口：浮于正文右上角（工具栏下方），上方留白宽松 */
 .fs-float { top: 68px; }
 /* 退出：全屏时浮于视口右上角（与入口同列） */
@@ -1294,10 +1303,12 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   /* 用中性灰而不是主题色：原来那枚饱和靛蓝 + 纯白字的角标太抢眼，
      在一排线性图标里像一颗亮着的通知灯。混入 --text 让深浅两套主题都自动适配：
      深色下是深灰底 + 浅字，浅色下是灰底 + 深字。 */
-  color: color-mix(in srgb, var(--text) 82%, transparent);
-  background: color-mix(in srgb, var(--text) 18%, var(--bg-soft));
+  color: color-mix(in srgb, var(--text) 68%, transparent);
+  background: color-mix(in srgb, var(--text) 11%, var(--bg-soft));
   border-radius: 50%;
-  border: 1.5px solid var(--bg-soft);
+  /* 去掉描边：那圈 border 用的是 --bg-soft，深色主题下等于给角标镶了一道黑边、
+     浅色主题下是一道白边，反而把注意力往角标上引。 */
+  border: 0;
 }
 .lib-toggle .lib-count[hidden] { display: none; }
 
