@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.21';
+const APP_VERSION = '5.22';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1183,8 +1183,10 @@ function readAiOnSelectionChange() {
   btn.hidden = false;
 }
 
+let readAiSeq = 0;   // 每次打开「AI 解读」递增：换一段文字就是新会话，上一段的问答不该串进来
 function readAiOpen(text) {
   const panel = document.getElementById('readAiPanel');
+  readAiSeq++;
   readAiMessages = [];
   readAiStreaming = false;
   document.getElementById('rapQuote').textContent = text.length > 240 ? text.slice(0, 240) + '…' : text;
@@ -1222,8 +1224,16 @@ async function readAiAsk(question, contextOverride, opts) {
   const sys = '你是一位博学、简洁的阅读助手。用户会给你一段原文并提问。' +
     '请用中文回答：先一句话点明核心意思，再分点补充必要的背景/术语/例子；' +
     '不确定的地方直接说不确定，不要编造。总长度控制在 300~500 字，除非用户要求展开。';
-  let prompt = '【原文】\n' + context + '\n\n';
-  if (readAiMessages.length) {
+  /* ds 渠道（weclaw 网关的 ds/dsfree/dsl）上下文由上游 proxy 按 X-Chat-Id 维护，
+     所以第二轮起只发本次问题：原文和历史都在 proxy 那边了，再贴一遍是双份。
+     其它渠道没有这个机制，必须每轮自带原文 + 全部历史。 */
+  const cfgForHistory = readAiConfig();
+  const proxyHistory = aiUsesProxyHistory(cfgForHistory.endpoint, cfgForHistory.model);
+  let prompt = '';
+  if (!proxyHistory || !readAiMessages.length) {
+    prompt += '【原文】\n' + context + '\n\n';
+  }
+  if (!proxyHistory && readAiMessages.length) {
     prompt += '【之前的对话】\n';
     for (const m of readAiMessages) {
       prompt += (m.role === 'user' ? '问：' : '答：') + m.content + '\n';
@@ -1255,7 +1265,7 @@ async function readAiAsk(question, contextOverride, opts) {
     const r = await streamAiApi(prompt, sys, (delta) => {
       acc += delta;
       paint(false);
-    }, { signal: readAiAbort.signal, quiet: true, idleTimeout: 45000 });
+    }, { signal: readAiAbort.signal, quiet: true, idleTimeout: 45000, chatSalt: 'read' + readAiSeq });
     if (r && !acc) acc = r;
     paint(true);                       // 收尾：确保完整渲染（含最后半句）
     if (acc) {
@@ -3883,16 +3893,25 @@ function isWeclawEndpoint(url) {
 }
 /* 会话 id 按文档派生：同一篇文档续同一会话，换文档自动隔离。
    不用随机 id —— 刷新页面后要能接上同一段对话。 */
-function aiChatId() {
-  const src = String(currentLibId || currentName || 'untitled');
+function aiChatId(salt) {
+  const src = String(currentLibId || currentName || 'untitled') + '\u0000' + String(salt || '');
   let h = 0;
   for (let i = 0; i < src.length; i++) h = ((h << 5) - h + src.charCodeAt(i)) | 0;
   return 'mdv-' + (h >>> 0).toString(36);
 }
-function aiRequestHeaders(endpoint, apiKey) {
+function aiRequestHeaders(endpoint, apiKey, salt) {
   const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey };
-  if (isWeclawEndpoint(endpoint)) h['X-Chat-Id'] = aiChatId();
+  if (isWeclawEndpoint(endpoint)) h['X-Chat-Id'] = aiChatId(salt);
   return h;
+}
+/* 这个渠道+模型组合，上下文是不是由上游 proxy 维护的？
+ * 是的话本地就不要再把历史/原文重发一遍 —— 那会变成两份历史（本地一份、
+ * proxy 按 X-Chat-Id 存一份），对话越长 token 涨得越快，而且原文被嵌套重贴。
+ * 判定要同时满足两条：走的是 weclaw 网关，且模型是它的 ds 系列（dsfree/ds/dsl…）。
+ * 其它渠道（含直连 api.deepseek.com）一律走本地历史，不依赖网关特性。 */
+function aiUsesProxyHistory(endpoint, model) {
+  // ds / dsfree / dsl / dsh 走 proxy 会话；deepseek-chat 这类是官方直连模型名，不算
+  return isWeclawEndpoint(endpoint) && /^ds(?!eepseek)/i.test(String(model || ''));
 }
 
 /* ============ 输入长度保护 ============
@@ -3965,7 +3984,7 @@ async function streamAiApi(promptText, systemPrompt, onToken, opts) {
   try {
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: aiRequestHeaders(endpoint, apiKey),
+      headers: aiRequestHeaders(endpoint, apiKey, opts.chatSalt),
       signal: ctrl ? ctrl.signal : (opts.signal || undefined),
       body: JSON.stringify({
         model,
@@ -4665,7 +4684,7 @@ async function testAiConnection() {
   try {
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: aiRequestHeaders(endpoint, apiKey),
+      headers: aiRequestHeaders(endpoint, apiKey, opts.chatSalt),
       signal: ctrl.signal,
       body: JSON.stringify({ model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 5, stream: false })
     });
