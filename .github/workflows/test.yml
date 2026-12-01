@@ -36,3 +36,11 @@ jobs:
           node --check lib/md-regex-worker.js
           node --check lib/fetch-guard.js
           node --check ops/serve-web.js
+
+      # 静态找错：只开 no-undef / no-redeclare / no-dupe-keys / no-unreachable 四条。
+      # 存在的理由很具体：给 streamAiApi 加参数时用字符串替换误伤到另一个没有该参数的
+      # 函数，直到用户点那个按钮才 ReferenceError —— node --check 只查语法，
+      # node --test 只覆盖 lib/ 的纯函数，两处都漏。
+      # 只放 CI 不放 npm run check：项目坚持零依赖、离线可用，本地跑 check 不能去拉 npm 包。
+      - name: 静态检查（eslint，不引入 devDependencies）
+        run: npx --yes eslint@9 app.js lib/md-core.js lib/md-regex-worker.js lib/fetch-guard.js sw.js ops/serve-web.js scripts/*.mjs eslint.config.mjs

@@ -258,7 +258,7 @@ async function fetchRemoteMarkdown(rawUrl) {
 /**
  * 处理 /__fetch。注意：本端点自带方法/CORS 处理，因此要在全局的「只允许 GET/HEAD」之前分流。
  */
-async function handleFetch(req, res, log) {  // eslint-disable-line no-unused-vars
+async function handleFetch(req, res, log) {
   const cors = corsHeaders(req);
 
   if (req.method === 'OPTIONS') {                 // 预检：白名单外不发 CORS 头，浏览器侧自然拒绝

@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.24';
+const APP_VERSION = '5.25';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -2600,6 +2600,7 @@ function scheduleStats() { runStats(); }
 
 // === SECTION: 视图：双栏 / 编辑 / 预览 ===
 const VIEW_CYCLE = ['split', 'edit', 'preview'];
+const VIEW_KEY = 'md-view-mode';   // 用户上次选的视图（split / edit / preview）
 const VIEW_LABEL = { split: '分屏', edit: '编辑', preview: '预览' };
 let viewMode = 'split';
 function setView(m) {
@@ -2621,6 +2622,9 @@ function setView(m) {
   if (ri) ri.hidden = !isPreview;
   if (isPreview) updateStats();   // 进入预览即刷新篇幅/阅读时长（编辑期间已是最新）
   $('#btnView').textContent = VIEW_LABEL[m];
+  // 记住用户选的视图：以前每次打开都回到默认（桌面双栏 / 手机预览），
+  // 习惯用纯编辑或纯预览的人每次都得手动切一遍。
+  try { localStorage.setItem(VIEW_KEY, m); } catch (_) {}
   if (m !== 'preview') editor.focus();
   // 进入预览：rAF 等布局稳定后，把预览定位到编辑器当前所在章节（不回开头）
   if (firstLine !== null) requestAnimationFrame(() => syncPreviewToLine(firstLine));
@@ -2635,9 +2639,14 @@ function nextView() {
   setView(cycle[(cycle.indexOf(viewMode) + 1) % cycle.length]);
 }
 $('#btnView').addEventListener('click', nextView);
-// 手机默认预览（打开即看排版效果），桌面默认双栏
+// 初始化视图：优先恢复上次的选择；没有记录或记录在当前布局下不适用时用默认值。
+// 手机上「分屏」不可用，所以手机端只在 edit / preview 之间取值，桌面才三个都行。
 {
-  setView(isMobileLayout() ? 'preview' : 'split');
+  const mobile = isMobileLayout();
+  const allowed = mobile ? ['edit', 'preview'] : VIEW_CYCLE;
+  let saved = null;
+  try { saved = localStorage.getItem(VIEW_KEY); } catch (_) {}
+  setView(allowed.includes(saved) ? saved : (mobile ? 'preview' : 'split'));
 }
 
 // === SECTION: 全屏：隐藏工具栏/状态栏（+ 尝试浏览器原生全屏），右上角 ✕ 退出 ===
@@ -6621,9 +6630,10 @@ function jumpTableCell(backward) {
       }
       const cols = Math.max(1, pipes.length - 1);
       const blank = '|' + '   |'.repeat(cols);
-      editor.value = src.slice(0, lineEnd) + '\n' + blank + src.slice(lineEnd);
-      editor.selectionStart = editor.selectionEnd = lineEnd + 3;
-      editor.dispatchEvent(new Event('input'));
+      // 末行 Tab 自动补一行表格：走 applyProgrammatic 保住撤销栈（原来直接赋值 +
+      // 手动 dispatch input，崩塌方式和 AI 摘要那几处一样）
+      applyProgrammatic(src.slice(0, lineEnd) + '\n' + blank + src.slice(lineEnd),
+        '表格加行', lineEnd + 3, lineEnd + 3);
       return true;
     }
     let p = target + 1;
