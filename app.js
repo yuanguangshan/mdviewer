@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.18';
+const APP_VERSION = '5.19';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -3864,6 +3864,37 @@ function askAiKeyViaModal() {
 }
 let lastAiTruncated = false;   // 上一次 AI 回答是否被 max_tokens 截断（供「继续生成」判断）
 
+/* ============ weclaw 渠道的会话延续 ============
+ * weclaw 的 dsfree（别名 ds）配置了 no_history: true —— 它不在本地存历史，
+ * 上下文存在上游 proxy 里，靠请求头 X-Chat-Id 认会话。不带这个头，
+ * proxy 每条消息都会新建一个一次性会话，模型完全失忆（"每次都要重新交代背景"）。
+ * 实测：wx.want.biz / aiproxy.want.biz（同一个 weclaw 后端）的 CORS 原先只放行
+ * Content-Type / Authorization，自定义头会被预检挡掉；已在 weclaw 侧放行
+ * X-Chat-Id 与 X-Chat-Reset。
+ *
+ * 所以只在确认是 weclaw 渠道时才加这个头：别的 OpenAI 兼容端点大多不放行
+ * 自定义头，无脑加上会让预检失败、整个 AI 功能挂掉。
+ */
+function isWeclawEndpoint(url) {
+  const u = String(url || '');
+  return /(^|\/\/|\.)wx\.want\.biz/i.test(u) ||
+         /(^|\/\/|\.)aiproxy\.want\.biz/i.test(u) ||
+         /192\.168\.31\.213/i.test(u);
+}
+/* 会话 id 按文档派生：同一篇文档续同一会话，换文档自动隔离。
+   不用随机 id —— 刷新页面后要能接上同一段对话。 */
+function aiChatId() {
+  const src = String(currentLibId || currentName || 'untitled');
+  let h = 0;
+  for (let i = 0; i < src.length; i++) h = ((h << 5) - h + src.charCodeAt(i)) | 0;
+  return 'mdv-' + (h >>> 0).toString(36);
+}
+function aiRequestHeaders(endpoint, apiKey) {
+  const h = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey };
+  if (isWeclawEndpoint(endpoint)) h['X-Chat-Id'] = aiChatId();
+  return h;
+}
+
 async function streamAiApi(promptText, systemPrompt, onToken, opts) {
   opts = opts || {};
   lastAiTruncated = false;
@@ -3904,7 +3935,7 @@ async function streamAiApi(promptText, systemPrompt, onToken, opts) {
   try {
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+      headers: aiRequestHeaders(endpoint, apiKey),
       signal: ctrl ? ctrl.signal : (opts.signal || undefined),
       body: JSON.stringify({
         model,
@@ -4604,7 +4635,7 @@ async function testAiConnection() {
   try {
     const resp = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+      headers: aiRequestHeaders(endpoint, apiKey),
       signal: ctrl.signal,
       body: JSON.stringify({ model, messages: [{ role: 'user', content: 'ping' }], max_tokens: 5, stream: false })
     });
