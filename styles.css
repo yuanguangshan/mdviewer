@@ -50,13 +50,10 @@ html, body { height: 100%; margin: 0; }
 /* html 自己也铺壁纸：iOS 上 fixed 容器盖不到 Home 指示条那圈，
    露出的就是 html 背景。只给平均色必然有色差（风景图亮部会把均色拉灰），
    直接铺同一张图就没有拼缝。背景图由 applyAppBg 写到 :root 的 --bg-image。 */
-html {
-  background-color: var(--bg);
-  background-image: var(--bg-image, none);
-  background-size: var(--bg-fit, cover);
-  background-position: center;
-  background-repeat: no-repeat;
-}
+/* html 的壁纸由 applyAppBg 直接以字面值写到行内样式上（见 app.js）。
+   这里只留底色兜底。不能写 background-image: var(--bg-image)：根元素上的
+   这个自定义属性解析不出来，实测 getComputedStyle 返回 none。 */
+html { background-color: var(--bg); }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   background: var(--bg);

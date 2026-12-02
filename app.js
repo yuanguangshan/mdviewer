@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.45';
+const APP_VERSION = '5.46';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -613,7 +613,7 @@ function applyTheme(mode) {
     syncThemeColorWithBg(appBgSrc, readBgSettings().scrim);   // 状态栏跟壁纸走
   } else {
     document.querySelector('meta[name="theme-color"]').setAttribute('content', r === 'dark' ? '#0f1115' : '#f5f7fa');
-    document.documentElement.style.background = '';
+    document.documentElement.style.backgroundColor = '';
   }
   localStorage.setItem('md-theme', mode);
   const mt = $('#menuTheme');
@@ -7281,9 +7281,22 @@ function applyAppBg(url, settings) {
      颜色，取整张图的平均色必然和该处实际颜色对不上（星空/风景图尤其明显，
      平均色会被亮部拉灰）。让 html 直接铺同一张图，露出来的就是壁纸本身。
      两层完全重叠，视觉上看不出差别。 */
+  /* 关键：壁纸必须同时铺到 html 上，而且要用字面值直接赋，不能借 CSS 变量。
+   *
+   * 依据（iOS PWA Viewport & Safe Area Reference）：
+   *   · 独立 PWA 的视口比屏幕矮 env(safe-area-inset-top)（iPhone X 上 44px），
+   *     而 position: fixed 的元素盖不到那一段 —— 实测 innerH/clientH 都是 768，
+   *     100vh 和 screen.height 才是 812。
+   *   · 那段缝隙里露出的是 html 的背景，而 html 的背景会被绘制到整个画布，
+   *     是唯一能铺到屏幕物理边缘的层。
+   * 所以让 html 也画同一张壁纸，fixed 那层盖不到的地方就由画布层补上。
+   * v5.39 试过用 CSS 变量 var(--bg-image)，但根元素上的这个变量解析不出来
+   * （getComputedStyle 返回 none），改成直接赋字符串才可靠。 */
   const root = document.documentElement.style;
-  root.setProperty('--bg-image', 'url("' + url + '")');
-  root.setProperty('--bg-fit', fit);
+  root.backgroundImage = 'url("' + url + '")';
+  root.backgroundSize = fit || 'cover';
+  root.backgroundPosition = 'center';
+  root.backgroundRepeat = 'no-repeat';
   el.classList.add('active');
   document.body.classList.add('has-app-bg');
   syncThemeColorWithBg(url, scrim);
@@ -7306,7 +7319,7 @@ function syncThemeColorWithBg(url, scrim) {
   const fallback = () => {
     const dark = document.documentElement.getAttribute('data-theme') !== 'light';
     meta.setAttribute('content', dark ? '#0f1115' : '#f5f7fa');
-    document.documentElement.style.background = '';   // 交还给 CSS 的 html{background:var(--bg)}
+    document.documentElement.style.backgroundColor = '';   // 交还给 CSS 的 html{background-color}
   };
   if (!url) { fallback(); return; }
   const img = new Image();
@@ -7325,9 +7338,10 @@ function syncThemeColorWithBg(url, scrim) {
       const mix = (i) => Math.round(([r, g, b][i] * (1 - k)) + base[i] * k);
       const col = 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')';
       meta.setAttribute('content', col);
-      // html 底色也一起跟壁纸：iOS 的 Home 指示条、刘海那些区域如果露出 body 之外，
-      // 透下去的是 html 背景。浅色主题下它是 #f5f7fa，视觉上就是"底部一条白带"。
-      document.documentElement.style.background = col;
+      /* 只能设 backgroundColor，不能用 background 简写 ——
+         简写会把 applyAppBg 刚写到 html 上的 backgroundImage 一起重置成 initial，
+         导致画布层没有壁纸（这个坑踩了一轮：实测 htmlInlineImg 变成 'initial'）。 */
+      document.documentElement.style.backgroundColor = col;
     } catch (_) { fallback(); }   // 跨域污染 / 解码失败
   };
   img.onerror = fallback;
