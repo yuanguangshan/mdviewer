@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.35';
+const APP_VERSION = '5.36';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -613,6 +613,7 @@ function applyTheme(mode) {
     syncThemeColorWithBg(appBgSrc, readBgSettings().scrim);   // 状态栏跟壁纸走
   } else {
     document.querySelector('meta[name="theme-color"]').setAttribute('content', r === 'dark' ? '#0f1115' : '#f5f7fa');
+    document.documentElement.style.background = '';
   }
   localStorage.setItem('md-theme', mode);
   const mt = $('#menuTheme');
@@ -7257,6 +7258,7 @@ function syncThemeColorWithBg(url, scrim) {
   const fallback = () => {
     const dark = document.documentElement.getAttribute('data-theme') !== 'light';
     meta.setAttribute('content', dark ? '#0f1115' : '#f5f7fa');
+    document.documentElement.style.background = '';   // 交还给 CSS 的 html{background:var(--bg)}
   };
   if (!url) { fallback(); return; }
   const img = new Image();
@@ -7273,7 +7275,11 @@ function syncThemeColorWithBg(url, scrim) {
       const base = dark ? [15, 17, 21] : [245, 247, 250];
       const k = Math.max(0, Math.min(1, Number(scrim) || 0));
       const mix = (i) => Math.round(([r, g, b][i] * (1 - k)) + base[i] * k);
-      meta.setAttribute('content', 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')');
+      const col = 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')';
+      meta.setAttribute('content', col);
+      // html 底色也一起跟壁纸：iOS 的 Home 指示条、刘海那些区域如果露出 body 之外，
+      // 透下去的是 html 背景。浅色主题下它是 #f5f7fa，视觉上就是"底部一条白带"。
+      document.documentElement.style.background = col;
     } catch (_) { fallback(); }   // 跨域污染 / 解码失败
   };
   img.onerror = fallback;

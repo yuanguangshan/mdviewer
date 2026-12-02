@@ -43,7 +43,11 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }   /* 保护原生 hidden，防止被布局 CSS 覆盖导致菜单显隐异常 */
+/* html 也要给底色：body 在背景图模式下是 transparent，一旦视口底部／顶部
+   （iOS 的 Home 指示条、刘海区）露出 body 之外，透下去就是浏览器默认的白色。
+   iPhone X 那个 Home 指示条下方变白就是这个原因。 */
 html, body { height: 100%; margin: 0; }
+html { background: var(--bg); }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   background: var(--bg);
