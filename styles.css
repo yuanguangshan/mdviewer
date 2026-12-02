@@ -1976,7 +1976,13 @@ select:focus-visible,
   border: 1px solid var(--accent-soft); background: var(--accent); color: #fff;
   font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.28);
   white-space: nowrap;
+  /* 最小宽度兜底：这个按钮出现过「只剩一条竖线」—— 位置算对了、但宽度塌了，
+     表现为屏幕上一条 1~2px 的蓝线。不管根因是内容没渲染还是布局被挤，
+     给个下限至少让它还是个能点的按钮。96 和 JS 里定位用的估算宽度保持一致。 */
+  min-width: 96px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
+.read-ai-btn[hidden] { display: none; }
 .read-ai-btn:active { transform: translateY(1px); }
 .read-ai-panel {
   position: fixed; z-index: 71; right: 14px; bottom: 14px;

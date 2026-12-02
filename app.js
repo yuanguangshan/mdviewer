@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.30';
+const APP_VERSION = '5.31';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1125,6 +1125,15 @@ function readAiInit() {
     if (!panel.hidden) return;      // 面板开着时不收按钮逻辑
     btn.hidden = true;
   }, true);
+  /* 一滚就收起。原因不是"滚动时按钮碍事"，而是定位会算错：
+     selectionchange 有 180ms debounce，用户在这段时间里一滚（惯性滚动很常见），
+     回调执行时选区已经滑出视口，getBoundingClientRect 拿到的是视口外的坐标，
+     按钮就被摆到屏幕边缘——只剩一条竖线。滚动收起是最直接的解法，
+     反正滚动之后用户也不打算点它了。capture 是为了同时覆盖 #preview 内部滚动。 */
+  const hideOnScroll = () => { if (!btn.hidden) btn.hidden = true; };
+  // capture:true 就能覆盖 #preview 内部滚动，不需要单独绑它（那行引用了未定义的
+  // previewScroller，导致整个 readAiInit 抛错、按钮永远出不来）。
+  window.addEventListener('scroll', hideOnScroll, { capture: true, passive: true });
 
   btn.addEventListener('click', (e) => {
     e.preventDefault();
@@ -1173,13 +1182,22 @@ function readAiOnSelectionChange() {
   // 按钮浮在选区右上方
   try {
     const r = sel.getRangeAt(0).getBoundingClientRect();
-    const w = 96, h = 32;
+    // 选区整个落在视口外（滚动回调滞后、跨段选中、软键盘把视口挤小等）就别显示了，
+    // 硬摆一个在视口边缘的按钮只会剩一条竖线。
+    if (r.width === 0 && r.height === 0) { btn.hidden = true; return; }
+    if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+      btn.hidden = true; return;
+    }
+    const w = btn.offsetWidth || 96, h = btn.offsetHeight || 32;   // 用实测尺寸，别猜
     let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
     let y = r.top - h - 8;
     if (y < 8) y = Math.min(window.innerHeight - h - 8, r.bottom + 8);   // 顶部放不下就放下面
+    // 再夹一次：翻到下方后如果仍出界（选区贴着视口底部），贴回可视区
+    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
     btn.style.left = Math.round(x) + 'px';
     btn.style.top = Math.round(y) + 'px';
-  } catch (_) { /* 拿不到 rect 就让它用默认位置 */ }
+  } catch (_) { btn.hidden = true; return; }
   btn.hidden = false;
 }
 
