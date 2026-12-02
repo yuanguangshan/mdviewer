@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.29';
+const APP_VERSION = '5.30';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1414,10 +1414,10 @@ function readAiInsertToDoc() {
   if (!txt) { flash('还没有回答'); return; }
   const quote = readAiSelection.length > 300 ? readAiSelection.slice(0, 300) + '…' : readAiSelection;
   const block = '\n\n> ' + quote.replace(/\n/g, '\n> ') + '\n\n**AI 解读**\n\n' + txt + '\n';
-  const at = editor.value.length;
-  editor.value += block;
-  editor.selectionStart = editor.selectionEnd = at + block.length;
-  afterChange();
+  // 用 applyProgrammatic 而不是 editor.value += ...：后者同样会清空原生撤销栈，
+  // 而且 += 这种写法在我上一轮「扫 editor.value = 」时被漏掉了（只扫了等号）。
+  const next = editor.value + block;
+  applyProgrammatic(next, '插入 AI 解读', next.length, next.length);
   flash('已追加到文档末尾');
   readAiClose();
 }
