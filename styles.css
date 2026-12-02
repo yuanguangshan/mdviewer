@@ -112,10 +112,13 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
   box-shadow: 0 3px 14px rgba(0, 0, 0, .22);
 }
 /* 入口：浮于正文右上角（工具栏下方），上方留白宽松 */
-.fs-float { top: 68px; }
+/* 三个浮动圆钮都是 position:fixed，top 从视口顶算起 —— 状态栏改成
+   black-translucent 之后视口顶就是屏幕顶，原来的 18/64/68px 会落进状态栏
+   和圆角区域里，✕ 变得很难点。统一让出顶部安全区。 */
+.fs-float { top: calc(68px + env(safe-area-inset-top)); }
 /* 退出：全屏时浮于视口右上角（与入口同列） */
-.exit-fs { top: 18px; }
-.toc-fs { top: 64px; }   /* 全屏浮动目录按钮：紧贴 ✕ 下方，双击屏幕与 ✕ 同显隐 */
+.exit-fs { top: calc(18px + env(safe-area-inset-top)); }
+.toc-fs { top: calc(64px + env(safe-area-inset-top)); }   /* 全屏浮动目录按钮：紧贴 ✕ 下方，双击屏幕与 ✕ 同显隐 */
 /* 全屏退出键 / 目录键：加 .idle 即隐藏（透明 + 鼠标穿透，不挡正文）。进入全屏默认 .idle，双击屏幕切换显隐 */
 .exit-fs.idle { opacity: 0; pointer-events: none; }
 .toc-fs.idle { opacity: 0; pointer-events: none; }
