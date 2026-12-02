@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.46';
+const APP_VERSION = '5.47';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7268,6 +7268,40 @@ window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 
 if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize, { passive: true });
 window.addEventListener('load', syncViewportSize);   // iOS 首帧算小了，加载完成再校一次
 
+/* 状态栏自己带一条"壁纸底部颜色"。
+ *
+ * iPhone X 实测：PWA 里整个文档高度只有 768（视口 768，屏幕 812），
+ * position: fixed 的壁纸层会被裁在 768，html 的 background-image 也没铺到
+ * Home 指示条那一圈。也就是说"从下往上铺"这条路在这台机器上走不通。
+ *
+ * 反过来做：让 .statusbar 自己用壁纸底部的颜色填充。取样取图片**最下面一行**
+ * 的平均色再按遮罩混合 —— 和那一圈本该显示的颜色一致，视觉上接得上。
+ * 这个方案不依赖任何 iOS 视口特性，是"从上往下压"而不是"从下往上铺"。
+ */
+function applyStatusbarBgFromImage(url, scrim) {
+  const sb = document.querySelector('.statusbar');
+  if (!sb) return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 1;
+      const ctx = cv.getContext('2d');
+      // 只取最底部一行，缩到 1x1
+      ctx.drawImage(img, 0, Math.max(0, img.naturalHeight - 1), img.naturalWidth, 1, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+      const base = dark ? [15, 17, 21] : [245, 247, 250];
+      const k = Math.max(0, Math.min(1, Number(scrim) || 0));
+      const mix = (i) => Math.round(([r, g, b][i] * (1 - k)) + base[i] * k);
+      sb.style.backgroundColor = 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')';
+    } catch (_) { sb.style.backgroundColor = ''; }
+  };
+  img.onerror = () => { sb.style.backgroundColor = ''; };
+  img.src = url;
+}
+
 function applyAppBg(url, settings) {
   const el = document.getElementById('appBg');
   const scrim = (settings && settings.scrim != null) ? settings.scrim : 0.7;
@@ -7292,6 +7326,7 @@ function applyAppBg(url, settings) {
    * 所以让 html 也画同一张壁纸，fixed 那层盖不到的地方就由画布层补上。
    * v5.39 试过用 CSS 变量 var(--bg-image)，但根元素上的这个变量解析不出来
    * （getComputedStyle 返回 none），改成直接赋字符串才可靠。 */
+  applyStatusbarBgFromImage(url, scrim);
   const root = document.documentElement.style;
   root.backgroundImage = 'url("' + url + '")';
   root.backgroundSize = fit || 'cover';
