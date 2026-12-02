@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.41';
+const APP_VERSION = '5.42';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7843,11 +7843,15 @@ async function showHistoryModal(docId) {
 (function readDiag() {
   // 开关持久化：PWA 的 start_url 固定，主屏启动时带不了查询串。
   // 在 Safari 里访问一次 ?diag=1 打开，之后 PWA 里也会显示；?diag=0 关掉。
+  /* 临时：默认就显示（除非 ?diag=0 显式关掉）。
+     iOS 的独立 PWA 与 Safari 的 localStorage 可能分属不同存储分区，
+     在 Safari 里打开 ?diag=1 打开开关，回主屏 PWA 却读不到 —— 采集就此卡住。
+     等真机数据拿到、问题定位完，这里会改回「默认关闭 + 参数开启」。 */
   try {
+    if (/[?&]diag=0\b/.test(location.search)) { localStorage.setItem('md-diag', '0'); return; }
     if (/[?&]diag=1\b/.test(location.search)) localStorage.setItem('md-diag', '1');
-    if (/[?&]diag=0\b/.test(location.search)) localStorage.removeItem('md-diag');
-    if (localStorage.getItem('md-diag') !== '1') return;
-  } catch (_) { return; }
+    if (localStorage.getItem('md-diag') === '0') return;
+  } catch (_) { /* localStorage 不可用时也照样显示 */ }
   const box = document.createElement('pre');
   /* 默认是右下角一个小角标，点击才展开 —— 顶栏那条会把工具栏整个盖住，
      连「⋯ → 设置背景图」都点不到，没法采集数据。 */
