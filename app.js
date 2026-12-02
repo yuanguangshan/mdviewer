@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.44';
+const APP_VERSION = '5.45';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7248,10 +7248,13 @@ function syncViewportSize() {
    * 不能用屏幕高度，保持 innerHeight。
    * 若某些环境 screen.height 已经是 CSS 像素，除以 dpr 会偏小 —— 那时 max 会
    * 落回 innerHeight，等同当前行为，不会更糟。 */
-  const dpr = window.devicePixelRatio || 1;
+  /* screen.width/height 在 iOS 与 Chromium 上都已经是 CSS 像素，不要再除 dpr ——
+     真机实测 iPhone X：screen=375x812 dpr=3，除完变成 271，max 就退回了错的
+     innerHeight(768)。直接用原值才是对的那一个。
+     诊断条里的 screen= 字段就是用来确认这件事的。 */
   const scr = window.screen || {};
-  const screenH = scr.height ? Math.round(scr.height / dpr) : 0;
-  const screenW = scr.width ? Math.round(scr.width / dpr) : 0;
+  const screenH = scr.height ? Math.round(scr.height) : 0;
+  const screenW = scr.width ? Math.round(scr.width) : 0;
   const standalone = !!(navigator.standalone ||
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   const h = Math.max(de.clientHeight || 0, window.innerHeight || 0, standalone ? screenH : 0);
@@ -7909,7 +7912,7 @@ async function showHistoryModal(docId) {
         '  bodyH=' + Math.round(document.body.getBoundingClientRect().height),
       'scrollY=' + Math.round(window.scrollY) + '  docH=' + de.scrollHeight,
       'screen=' + (window.screen ? (window.screen.width + 'x' + window.screen.height) : 'n/a') +
-        '  screen/dpr=' + (window.screen ? Math.round(window.screen.height / (window.devicePixelRatio || 1)) : 'n/a'),
+        '  screenCSS=' + (window.screen ? Math.round(window.screen.height) : 'n/a') + 'px',
     ].join('\n');
     box.textContent = expanded ? text : 'diag ▸';
   };
