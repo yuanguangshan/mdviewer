@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.33';
+const APP_VERSION = '5.34';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -608,7 +608,12 @@ function applyTheme(mode) {
   themeMode = mode;
   const r = resolveTheme(mode);
   document.documentElement.setAttribute('data-theme', r);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', r === 'dark' ? '#0f1115' : '#f5f7fa');
+  // 有背景图时状态栏要跟壁纸（见 syncThemeColorWithBg），否则跟随主题
+  if (document.body.classList.contains('has-app-bg') && typeof appBgSrc !== 'undefined' && appBgSrc) {
+    syncThemeColorWithBg(appBgSrc, readBgSettings().scrim);   // 状态栏跟壁纸走
+  } else {
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', r === 'dark' ? '#0f1115' : '#f5f7fa');
+  }
   localStorage.setItem('md-theme', mode);
   const mt = $('#menuTheme');
   if (mt) mt.textContent = THEME_ICON[mode] + ' 主题：' + THEME_LABEL[mode] + (mode === 'auto' ? '（' + (mql.matches ? '暗' : '亮') + '）' : '');
@@ -7232,6 +7237,47 @@ function applyAppBg(url, settings) {
   el.style.setProperty('--bg-fit', fit);
   el.classList.add('active');
   document.body.classList.add('has-app-bg');
+  syncThemeColorWithBg(url, scrim);
+}
+
+/* 开了背景图之后，状态栏颜色要跟壁纸走。
+ *
+ * 为什么必须这么做：iOS 15.4 起，standalone PWA 的状态栏颜色由 <meta theme-color>
+ * 决定，priority 高于 apple-mobile-web-app-status-bar-style 的 black-translucent。
+ * 而 applyTheme 会把 theme-color 设成 #f5f7fa（浅色主题）—— 于是深色壁纸下
+ * 状态栏依然是一条白带，沉浸式根本出不来。
+ *
+ * 做法：把图缩到 1×1 取平均色，再按 scrim 浓度和主题底色混合一次，
+ * 得到「状态栏那块实际看起来的颜色」。本地 Blob 与同源地址都能读；
+ * 跨域图片会污染 canvas，这时退回主题底色。
+ */
+function syncThemeColorWithBg(url, scrim) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) return;
+  const fallback = () => {
+    const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+    meta.setAttribute('content', dark ? '#0f1115' : '#f5f7fa');
+  };
+  if (!url) { fallback(); return; }
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 1;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      // 与 .app-bg::after 的遮罩同算法：壁纸色 × (1-scrim) + 主题底色 × scrim
+      const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+      const base = dark ? [15, 17, 21] : [245, 247, 250];
+      const k = Math.max(0, Math.min(1, Number(scrim) || 0));
+      const mix = (i) => Math.round(([r, g, b][i] * (1 - k)) + base[i] * k);
+      meta.setAttribute('content', 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')');
+    } catch (_) { fallback(); }   // 跨域污染 / 解码失败
+  };
+  img.onerror = fallback;
+  img.src = url;
 }
 
 async function loadAppBg() {
