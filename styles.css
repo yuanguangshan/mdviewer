@@ -743,6 +743,14 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   .toolbar-left { gap: 4px; }
   .actions { gap: 4px; }
   .btn, .btn.icon, .btn.view { padding-left: 8px; padding-right: 8px; }
+}
+/* 极窄屏（320pt，iPhone SE 一代那档）：目录从左侧挪到右侧之后，工具栏多了一项，
+   320 上会溢出 11px。整体把按钮左右内边距收到 6px 换回 24px 空间，
+   触摸目标只小 4px，比藏掉目录按钮更划算。 */
+@media (max-width: 340px) {
+  .toolbar { gap: 4px; padding: 7px 6px; }
+  .actions { gap: 3px; }
+  .btn, .btn.icon, .btn.view { padding-left: 6px; padding-right: 6px; }
   .lib-count { display: none; }
   .brand-logo { width: 22px; height: 22px; }
 }
