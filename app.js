@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.40';
+const APP_VERSION = '5.41';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7849,9 +7849,20 @@ async function showHistoryModal(docId) {
     if (localStorage.getItem('md-diag') !== '1') return;
   } catch (_) { return; }
   const box = document.createElement('pre');
-  box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;margin:0;' +
-    'background:rgba(0,0,0,.88);color:#3f6;font:11px/1.5 ui-monospace,monospace;' +
-    'padding:6px 8px;white-space:pre-wrap;max-height:58vh;overflow:auto';
+  /* 默认是右下角一个小角标，点击才展开 —— 顶栏那条会把工具栏整个盖住，
+     连「⋯ → 设置背景图」都点不到，没法采集数据。 */
+  let expanded = false;
+  box.style.cssText = 'position:fixed;right:6px;z-index:99999;margin:0;cursor:pointer;' +
+    'bottom:calc(env(safe-area-inset-bottom) + 46px);' +
+    'background:rgba(0,0,0,.92);color:#3f6;font:11px/1.45 ui-monospace,monospace;' +
+    'padding:4px 8px;border-radius:6px;white-space:pre-wrap;overflow:hidden;' +
+    'max-width:calc(100vw - 16px);max-height:60vh';
+  const applySize = () => {
+    box.style.maxHeight = expanded ? '60vh' : '22px';
+    box.style.overflow = expanded ? 'auto' : 'hidden';
+  };
+  applySize();
+  box.addEventListener('click', () => { expanded = !expanded; applySize(); read(); });
   const probe = (expr) => {
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:' + expr;
@@ -7865,7 +7876,7 @@ async function showHistoryModal(docId) {
     const bg = document.getElementById('appBg');
     const b = bg ? bg.getBoundingClientRect() : null;
     const vv = window.visualViewport;
-    box.textContent = [
+    const text = [
       'ver=' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?') +
         '  standalone=' + (navigator.standalone ? 1 : 0) + '  dpr=' + window.devicePixelRatio,
       'innerH=' + innerHeight + '  clientH=' + de.clientHeight +
@@ -7880,6 +7891,7 @@ async function showHistoryModal(docId) {
         '  bodyH=' + Math.round(document.body.getBoundingClientRect().height),
       'scrollY=' + Math.round(window.scrollY) + '  docH=' + de.scrollHeight,
     ].join('\n');
+    box.textContent = expanded ? text : 'diag ▸';
   };
   const mount = () => { document.body.appendChild(box); read(); setInterval(read, 700); };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
