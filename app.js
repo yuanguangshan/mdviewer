@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.47';
+const APP_VERSION = '5.48';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7239,68 +7239,22 @@ function updateBgPreview() {
  * 一个数字同时解决「算小」和「安全区」两件事，也不受浏览器 chrome 收缩影响。
  */
 function syncViewportSize() {
+  /* 只保留宽度变量。高度交回给 CSS 的 100vh —— 依据
+   * 《iOS PWA Viewport & Safe Area Reference》的实测表：
+   *   100vh / 100lvh / screen.height → 真实屏幕高度（对）
+   *   100dvh / 100svh / innerHeight / visualViewport → 少一个 safe-area-top（错）
+   * 之前几轮用 JS 去猜 clientHeight / innerHeight，猜到的恰好就是"少 44px"
+   * 的那两个值，所以越改越偏。standalone 下 100vh 本来就是答案。 */
   const de = document.documentElement;
-  /* 真机实测两台 iPhone 行为不一致，所以三者取最大：
-   *   iPhone 14 (390x844)：innerH=844 clientH=797 safeTop=47  → innerHeight 正确
-   *   iPhone X  (375x812)：innerH=768 clientH=768 safeTop=44  → innerHeight 也漏了 44
-   * 前两个值都可能"漏掉顶部安全区"，只有 screen.height/dpr 是屏幕的物理高度
-   * （CSS 像素）。standalone 下直接用它兜底；Safari 里视口被地址栏压小，
-   * 不能用屏幕高度，保持 innerHeight。
-   * 若某些环境 screen.height 已经是 CSS 像素，除以 dpr 会偏小 —— 那时 max 会
-   * 落回 innerHeight，等同当前行为，不会更糟。 */
-  /* screen.width/height 在 iOS 与 Chromium 上都已经是 CSS 像素，不要再除 dpr ——
-     真机实测 iPhone X：screen=375x812 dpr=3，除完变成 271，max 就退回了错的
-     innerHeight(768)。直接用原值才是对的那一个。
-     诊断条里的 screen= 字段就是用来确认这件事的。 */
-  const scr = window.screen || {};
-  const screenH = scr.height ? Math.round(scr.height) : 0;
-  const screenW = scr.width ? Math.round(scr.width) : 0;
-  const standalone = !!(navigator.standalone ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
-  const h = Math.max(de.clientHeight || 0, window.innerHeight || 0, standalone ? screenH : 0);
-  const w = Math.max(de.clientWidth || 0, window.innerWidth || 0, standalone ? screenW : 0);
-  if (h > 0) de.style.setProperty('--vph', h + 'px');
+  const w = Math.max(de.clientWidth || 0, window.innerWidth || 0);
   if (w > 0) de.style.setProperty('--vpw', w + 'px');
+  de.style.removeProperty('--vph');
 }
 syncViewportSize();
 window.addEventListener('resize', syncViewportSize, { passive: true });
 window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize, { passive: true });
 window.addEventListener('load', syncViewportSize);   // iOS 首帧算小了，加载完成再校一次
-
-/* 状态栏自己带一条"壁纸底部颜色"。
- *
- * iPhone X 实测：PWA 里整个文档高度只有 768（视口 768，屏幕 812），
- * position: fixed 的壁纸层会被裁在 768，html 的 background-image 也没铺到
- * Home 指示条那一圈。也就是说"从下往上铺"这条路在这台机器上走不通。
- *
- * 反过来做：让 .statusbar 自己用壁纸底部的颜色填充。取样取图片**最下面一行**
- * 的平均色再按遮罩混合 —— 和那一圈本该显示的颜色一致，视觉上接得上。
- * 这个方案不依赖任何 iOS 视口特性，是"从上往下压"而不是"从下往上铺"。
- */
-function applyStatusbarBgFromImage(url, scrim) {
-  const sb = document.querySelector('.statusbar');
-  if (!sb) return;
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => {
-    try {
-      const cv = document.createElement('canvas');
-      cv.width = cv.height = 1;
-      const ctx = cv.getContext('2d');
-      // 只取最底部一行，缩到 1x1
-      ctx.drawImage(img, 0, Math.max(0, img.naturalHeight - 1), img.naturalWidth, 1, 0, 0, 1, 1);
-      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-      const dark = document.documentElement.getAttribute('data-theme') !== 'light';
-      const base = dark ? [15, 17, 21] : [245, 247, 250];
-      const k = Math.max(0, Math.min(1, Number(scrim) || 0));
-      const mix = (i) => Math.round(([r, g, b][i] * (1 - k)) + base[i] * k);
-      sb.style.backgroundColor = 'rgb(' + mix(0) + ',' + mix(1) + ',' + mix(2) + ')';
-    } catch (_) { sb.style.backgroundColor = ''; }
-  };
-  img.onerror = () => { sb.style.backgroundColor = ''; };
-  img.src = url;
-}
 
 function applyAppBg(url, settings) {
   const el = document.getElementById('appBg');
@@ -7315,23 +7269,6 @@ function applyAppBg(url, settings) {
      颜色，取整张图的平均色必然和该处实际颜色对不上（星空/风景图尤其明显，
      平均色会被亮部拉灰）。让 html 直接铺同一张图，露出来的就是壁纸本身。
      两层完全重叠，视觉上看不出差别。 */
-  /* 关键：壁纸必须同时铺到 html 上，而且要用字面值直接赋，不能借 CSS 变量。
-   *
-   * 依据（iOS PWA Viewport & Safe Area Reference）：
-   *   · 独立 PWA 的视口比屏幕矮 env(safe-area-inset-top)（iPhone X 上 44px），
-   *     而 position: fixed 的元素盖不到那一段 —— 实测 innerH/clientH 都是 768，
-   *     100vh 和 screen.height 才是 812。
-   *   · 那段缝隙里露出的是 html 的背景，而 html 的背景会被绘制到整个画布，
-   *     是唯一能铺到屏幕物理边缘的层。
-   * 所以让 html 也画同一张壁纸，fixed 那层盖不到的地方就由画布层补上。
-   * v5.39 试过用 CSS 变量 var(--bg-image)，但根元素上的这个变量解析不出来
-   * （getComputedStyle 返回 none），改成直接赋字符串才可靠。 */
-  applyStatusbarBgFromImage(url, scrim);
-  const root = document.documentElement.style;
-  root.backgroundImage = 'url("' + url + '")';
-  root.backgroundSize = fit || 'cover';
-  root.backgroundPosition = 'center';
-  root.backgroundRepeat = 'no-repeat';
   el.classList.add('active');
   document.body.classList.add('has-app-bg');
   syncThemeColorWithBg(url, scrim);

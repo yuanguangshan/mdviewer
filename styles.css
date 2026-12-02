@@ -47,6 +47,8 @@
    （iOS 的 Home 指示条、刘海区）露出 body 之外，透下去就是浏览器默认的白色。
    iPhone X 那个 Home 指示条下方变白就是这个原因。 */
 html, body { height: 100%; margin: 0; }
+/* standalone 下 100vh = 整屏（含安全区），body 撑到它状态栏才能贴到屏幕底 */
+body { min-height: 100vh; }
 /* html 自己也铺壁纸：iOS 上 fixed 容器盖不到 Home 指示条那圈，
    露出的就是 html 背景。只给平均色必然有色差（风景图亮部会把均色拉灰），
    直接铺同一张图就没有拼缝。背景图由 applyAppBg 写到 :root 的 --bg-image。 */
@@ -1749,13 +1751,15 @@ body.fullscreen #btnToc { display: none; }
      再叠一层负 safe-area 作为保险，两种定位方式同时用。 */
   position: fixed; z-index: -1; display: none;
   top: 0; left: 0;
-  /* 尺寸一律用 JS 量出来的 --vph / --vpw（见 app.js 的 syncViewportSize）：
-   * 100vh 在 iOS 首次渲染时经常算小（iPhone 14 上表现为"打开有条灰、重开就好"），
-   * 而 env(safe-area-inset-*) 在旧系统 / PWA 下的行为也不一致（iPhone X 上直接没修好）。
-   * documentElement.clientHeight 在 viewport-fit=cover 下就是含安全区的完整屏幕高度，
-   * 一个数字同时解决"算小"和"安全区"两个问题。fallback 保留 100vh 给 JS 跑起来之前。 */
-  width: var(--vpw, 100vw);
-  height: var(--vph, 100vh);
+  /* 直接用 100vh。
+   * 依据 iOS PWA Viewport & Safe Area Reference 的实测表（iOS 17.x–18.x / 26）：
+   *   100vh = 100lvh = screen.height = 真实屏幕高度  ✅
+   *   100dvh = 100svh = innerHeight = visualViewport = 少一个 safe-area-top  ❌
+   * 原因是 standalone 模式没有地址栏，"large viewport" 就等于整屏，
+   * 而 dvh/svh 反而把顶部安全区减掉了。
+   * 注意不要再叠 env(safe-area-inset-top)：那会让高度变成 屏幕+44，溢出。 */
+  width: 100vw;
+  height: 100vh;
   background-color: var(--bg);                 /* 不透明底，避免透出 html 默认白底 */
   background-image: var(--bg-image, none);
   background-size: var(--bg-fit, cover);
