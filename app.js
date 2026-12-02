@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.38';
+const APP_VERSION = '5.39';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7228,6 +7228,28 @@ function updateBgPreview() {
   if (appBgSrc) { preview.style.backgroundImage = 'url("' + appBgSrc + '")'; preview.classList.add('has-img'); }
   else { preview.classList.remove('has-img'); preview.style.backgroundImage = ''; }
 }
+
+/* 把「真实视口尺寸」写成 CSS 变量。
+ *
+ * 为什么不用 100vh：
+ *   · iOS 首次渲染时 100vh 常常算小（iPhone 14 上表现为"打开时底部一条灰、重开就好"）
+ *   · env(safe-area-inset-*) 在旧系统 / standalone 模式下行为和预期不一致
+ *     （iPhone X 上 100vh + 负 safe-area 那套没修好）
+ * documentElement.clientHeight 在 viewport-fit=cover 下就是含安全区的完整屏幕高度，
+ * 一个数字同时解决「算小」和「安全区」两件事，也不受浏览器 chrome 收缩影响。
+ */
+function syncViewportSize() {
+  const de = document.documentElement;
+  const h = de.clientHeight || window.innerHeight || 0;
+  const w = de.clientWidth || window.innerWidth || 0;
+  if (h > 0) de.style.setProperty('--vph', h + 'px');
+  if (w > 0) de.style.setProperty('--vpw', w + 'px');
+}
+syncViewportSize();
+window.addEventListener('resize', syncViewportSize, { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize, { passive: true });
+window.addEventListener('load', syncViewportSize);   // iOS 首帧算小了，加载完成再校一次
 
 function applyAppBg(url, settings) {
   const el = document.getElementById('appBg');
