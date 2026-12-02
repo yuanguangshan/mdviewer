@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.28';
+const APP_VERSION = '5.29';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1308,6 +1308,9 @@ async function readAiAsk(question, contextOverride, opts) {
   const aEl = document.createElement('div');
   aEl.className = 'rap-a';
   body.appendChild(aEl);
+  // 追加问题与回答占位后立刻滚到底。原来只在 paint() 里滚，也就是要等第一个
+  // token 到达才动 —— 那之前一两秒里新问题在可视区外面，用户会以为没发出去。
+  body.scrollTop = body.scrollHeight;
 
   // 组装 messages：system 定角色，user 里带原文 + 历史问答 + 本次问题
   const sys = '你是一位博学、简洁的阅读助手。用户会给你一段原文并提问。' +
