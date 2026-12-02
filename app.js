@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.48';
+const APP_VERSION = '5.49';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7229,32 +7229,6 @@ function updateBgPreview() {
   else { preview.classList.remove('has-img'); preview.style.backgroundImage = ''; }
 }
 
-/* 把「真实视口尺寸」写成 CSS 变量。
- *
- * 为什么不用 100vh：
- *   · iOS 首次渲染时 100vh 常常算小（iPhone 14 上表现为"打开时底部一条灰、重开就好"）
- *   · env(safe-area-inset-*) 在旧系统 / standalone 模式下行为和预期不一致
- *     （iPhone X 上 100vh + 负 safe-area 那套没修好）
- * documentElement.clientHeight 在 viewport-fit=cover 下就是含安全区的完整屏幕高度，
- * 一个数字同时解决「算小」和「安全区」两件事，也不受浏览器 chrome 收缩影响。
- */
-function syncViewportSize() {
-  /* 只保留宽度变量。高度交回给 CSS 的 100vh —— 依据
-   * 《iOS PWA Viewport & Safe Area Reference》的实测表：
-   *   100vh / 100lvh / screen.height → 真实屏幕高度（对）
-   *   100dvh / 100svh / innerHeight / visualViewport → 少一个 safe-area-top（错）
-   * 之前几轮用 JS 去猜 clientHeight / innerHeight，猜到的恰好就是"少 44px"
-   * 的那两个值，所以越改越偏。standalone 下 100vh 本来就是答案。 */
-  const de = document.documentElement;
-  const w = Math.max(de.clientWidth || 0, window.innerWidth || 0);
-  if (w > 0) de.style.setProperty('--vpw', w + 'px');
-  de.style.removeProperty('--vph');
-}
-syncViewportSize();
-window.addEventListener('resize', syncViewportSize, { passive: true });
-window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
-if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize, { passive: true });
-window.addEventListener('load', syncViewportSize);   // iOS 首帧算小了，加载完成再校一次
 
 function applyAppBg(url, settings) {
   const el = document.getElementById('appBg');
@@ -7838,73 +7812,6 @@ async function showHistoryModal(docId) {
 }
 
 
-/* ============ 诊断模式（?diag=1） ============
- * 只读地显示一组视口/安全区数值，用来排查"壁纸底部留一条缝"这类
- * 只在真机上出现、桌面浏览器复现不了的问题。
- * 桌面 Chromium 里 env() 恒为 0、clientHeight 恒等于视口高度，看不出差异。
- */
-(function readDiag() {
-  // 开关持久化：PWA 的 start_url 固定，主屏启动时带不了查询串。
-  // 在 Safari 里访问一次 ?diag=1 打开，之后 PWA 里也会显示；?diag=0 关掉。
-  /* 临时：默认就显示（除非 ?diag=0 显式关掉）。
-     iOS 的独立 PWA 与 Safari 的 localStorage 可能分属不同存储分区，
-     在 Safari 里打开 ?diag=1 打开开关，回主屏 PWA 却读不到 —— 采集就此卡住。
-     等真机数据拿到、问题定位完，这里会改回「默认关闭 + 参数开启」。 */
-  try {
-    if (/[?&]diag=0\b/.test(location.search)) { localStorage.setItem('md-diag', '0'); return; }
-    if (/[?&]diag=1\b/.test(location.search)) localStorage.setItem('md-diag', '1');
-    if (localStorage.getItem('md-diag') === '0') return;
-  } catch (_) { /* localStorage 不可用时也照样显示 */ }
-  const box = document.createElement('pre');
-  /* 默认是右下角一个小角标，点击才展开 —— 顶栏那条会把工具栏整个盖住，
-     连「⋯ → 设置背景图」都点不到，没法采集数据。 */
-  let expanded = false;
-  box.style.cssText = 'position:fixed;right:6px;z-index:99999;margin:0;cursor:pointer;' +
-    'bottom:calc(env(safe-area-inset-bottom) + 46px);' +
-    'background:rgba(0,0,0,.92);color:#3f6;font:11px/1.45 ui-monospace,monospace;' +
-    'padding:4px 8px;border-radius:6px;white-space:pre-wrap;overflow:hidden;' +
-    'max-width:calc(100vw - 16px);max-height:60vh';
-  const applySize = () => {
-    box.style.maxHeight = expanded ? '60vh' : '22px';
-    box.style.overflow = expanded ? 'auto' : 'hidden';
-  };
-  applySize();
-  box.addEventListener('click', () => { expanded = !expanded; applySize(); read(); });
-  const probe = (expr) => {
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:' + expr;
-    document.body.appendChild(d);
-    const h = d.getBoundingClientRect().height;
-    d.remove();
-    return Math.round(h * 10) / 10;
-  };
-  const read = () => {
-    const de = document.documentElement;
-    const bg = document.getElementById('appBg');
-    const b = bg ? bg.getBoundingClientRect() : null;
-    const vv = window.visualViewport;
-    const text = [
-      'ver=' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?') +
-        '  standalone=' + (navigator.standalone ? 1 : 0) + '  dpr=' + window.devicePixelRatio,
-      'innerH=' + innerHeight + '  clientH=' + de.clientHeight +
-        '  vvH=' + (vv ? Math.round(vv.height) : 'n/a'),
-      'safeTop=' + probe('env(safe-area-inset-top)') +
-        '  safeBottom=' + probe('env(safe-area-inset-bottom)'),
-      '--vph=' + (de.style.getPropertyValue('--vph') || 'unset') +
-        '  --vpw=' + (de.style.getPropertyValue('--vpw') || 'unset'),
-      'appBg=' + (b ? [b.left, b.top, b.width, b.height].map(v => Math.round(v)).join(',') : 'null') +
-        '  hasBg=' + document.body.classList.contains('has-app-bg'),
-      'htmlBG=' + getComputedStyle(de).backgroundColor +
-        '  bodyH=' + Math.round(document.body.getBoundingClientRect().height),
-      'scrollY=' + Math.round(window.scrollY) + '  docH=' + de.scrollHeight,
-      'screen=' + (window.screen ? (window.screen.width + 'x' + window.screen.height) : 'n/a') +
-        '  screenCSS=' + (window.screen ? Math.round(window.screen.height) : 'n/a') + 'px',
-    ].join('\n');
-    box.textContent = expanded ? text : 'diag ▸';
-  };
-  const mount = () => { document.body.appendChild(box); read(); setInterval(read, 700); };
-  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
-})();
 
 // === SECTION: 初始化 ===
 // === SECTION: 微信协作分享：基于 Cloudflare R2 + Worker 的中转站 ===
