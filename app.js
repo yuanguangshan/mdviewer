@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.31';
+const APP_VERSION = '5.32';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1199,6 +1199,23 @@ function readAiOnSelectionChange() {
     btn.style.top = Math.round(y) + 'px';
   } catch (_) { btn.hidden = true; return; }
   btn.hidden = false;
+  /* 显示之后再自检一次：如果量出来宽度/高度异常（内容还没渲染完、字体没加载、
+     某些内核下 inline-flex 的尺寸计算滞后），或者整个落在视口外，
+     就把它摆回一个确定可见的位置。之前偶发的「只剩一条竖线、要刷新才好」
+     一直没能确诊根因（定位路径只有这一条，且 hidden=false 前必然刚算过坐标），
+     与其继续猜，不如让它自己纠正。 */
+  requestAnimationFrame(() => {
+    if (btn.hidden) return;
+    const b = btn.getBoundingClientRect();
+    const bad = b.width < 40 || b.height < 16 ||
+                b.right <= 2 || b.bottom <= 2 ||
+                b.left >= window.innerWidth - 2 || b.top >= window.innerHeight - 2;
+    if (!bad) return;
+    const w = Math.max(96, b.width), h = Math.max(32, b.height);
+    btn.style.minWidth = w + 'px';
+    btn.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
+    btn.style.top = Math.round(Math.max(8, Math.min(window.innerHeight * 0.18, window.innerHeight - h - 8))) + 'px';
+  });
 }
 
 let readAiSeq = 0;   // 每次打开「AI 解读」递增：换一段文字就是新会话，上一段的问答不该串进来
