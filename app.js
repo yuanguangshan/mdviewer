@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.39';
+const APP_VERSION = '5.40';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7833,6 +7833,57 @@ async function showHistoryModal(docId) {
   renderLibrary();
   flash('已恢复至历史版本');
 }
+
+
+/* ============ 诊断模式（?diag=1） ============
+ * 只读地显示一组视口/安全区数值，用来排查"壁纸底部留一条缝"这类
+ * 只在真机上出现、桌面浏览器复现不了的问题。
+ * 桌面 Chromium 里 env() 恒为 0、clientHeight 恒等于视口高度，看不出差异。
+ */
+(function readDiag() {
+  // 开关持久化：PWA 的 start_url 固定，主屏启动时带不了查询串。
+  // 在 Safari 里访问一次 ?diag=1 打开，之后 PWA 里也会显示；?diag=0 关掉。
+  try {
+    if (/[?&]diag=1\b/.test(location.search)) localStorage.setItem('md-diag', '1');
+    if (/[?&]diag=0\b/.test(location.search)) localStorage.removeItem('md-diag');
+    if (localStorage.getItem('md-diag') !== '1') return;
+  } catch (_) { return; }
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;margin:0;' +
+    'background:rgba(0,0,0,.88);color:#3f6;font:11px/1.5 ui-monospace,monospace;' +
+    'padding:6px 8px;white-space:pre-wrap;max-height:58vh;overflow:auto';
+  const probe = (expr) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:' + expr;
+    document.body.appendChild(d);
+    const h = d.getBoundingClientRect().height;
+    d.remove();
+    return Math.round(h * 10) / 10;
+  };
+  const read = () => {
+    const de = document.documentElement;
+    const bg = document.getElementById('appBg');
+    const b = bg ? bg.getBoundingClientRect() : null;
+    const vv = window.visualViewport;
+    box.textContent = [
+      'ver=' + (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?') +
+        '  standalone=' + (navigator.standalone ? 1 : 0) + '  dpr=' + window.devicePixelRatio,
+      'innerH=' + innerHeight + '  clientH=' + de.clientHeight +
+        '  vvH=' + (vv ? Math.round(vv.height) : 'n/a'),
+      'safeTop=' + probe('env(safe-area-inset-top)') +
+        '  safeBottom=' + probe('env(safe-area-inset-bottom)'),
+      '--vph=' + (de.style.getPropertyValue('--vph') || 'unset') +
+        '  --vpw=' + (de.style.getPropertyValue('--vpw') || 'unset'),
+      'appBg=' + (b ? [b.left, b.top, b.width, b.height].map(v => Math.round(v)).join(',') : 'null') +
+        '  hasBg=' + document.body.classList.contains('has-app-bg'),
+      'htmlBG=' + getComputedStyle(de).backgroundColor +
+        '  bodyH=' + Math.round(document.body.getBoundingClientRect().height),
+      'scrollY=' + Math.round(window.scrollY) + '  docH=' + de.scrollHeight,
+    ].join('\n');
+  };
+  const mount = () => { document.body.appendChild(box); read(); setInterval(read, 700); };
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+})();
 
 // === SECTION: 初始化 ===
 // === SECTION: 微信协作分享：基于 Cloudflare R2 + Worker 的中转站 ===
