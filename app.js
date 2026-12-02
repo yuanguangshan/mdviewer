@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.43';
+const APP_VERSION = '5.44';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7240,13 +7240,22 @@ function updateBgPreview() {
  */
 function syncViewportSize() {
   const de = document.documentElement;
-  /* 必须取两者较大值。iOS 的独立 PWA 里 documentElement.clientHeight 会漏掉
-     顶部安全区（真机实测：innerHeight=844 / clientHeight=797 / safeTop=47），
-     用 clientHeight 会让壁纸层比屏幕矮 47px，底部露出一条 html 底色 —— 也就是
-     折腾了五版的那条灰带。innerHeight 在 PWA 与 Safari 下都是正确的可视高度，
-     取 max 两种环境都对。 */
-  const h = Math.max(de.clientHeight || 0, window.innerHeight || 0);
-  const w = Math.max(de.clientWidth || 0, window.innerWidth || 0);
+  /* 真机实测两台 iPhone 行为不一致，所以三者取最大：
+   *   iPhone 14 (390x844)：innerH=844 clientH=797 safeTop=47  → innerHeight 正确
+   *   iPhone X  (375x812)：innerH=768 clientH=768 safeTop=44  → innerHeight 也漏了 44
+   * 前两个值都可能"漏掉顶部安全区"，只有 screen.height/dpr 是屏幕的物理高度
+   * （CSS 像素）。standalone 下直接用它兜底；Safari 里视口被地址栏压小，
+   * 不能用屏幕高度，保持 innerHeight。
+   * 若某些环境 screen.height 已经是 CSS 像素，除以 dpr 会偏小 —— 那时 max 会
+   * 落回 innerHeight，等同当前行为，不会更糟。 */
+  const dpr = window.devicePixelRatio || 1;
+  const scr = window.screen || {};
+  const screenH = scr.height ? Math.round(scr.height / dpr) : 0;
+  const screenW = scr.width ? Math.round(scr.width / dpr) : 0;
+  const standalone = !!(navigator.standalone ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  const h = Math.max(de.clientHeight || 0, window.innerHeight || 0, standalone ? screenH : 0);
+  const w = Math.max(de.clientWidth || 0, window.innerWidth || 0, standalone ? screenW : 0);
   if (h > 0) de.style.setProperty('--vph', h + 'px');
   if (w > 0) de.style.setProperty('--vpw', w + 'px');
 }
@@ -7899,6 +7908,8 @@ async function showHistoryModal(docId) {
       'htmlBG=' + getComputedStyle(de).backgroundColor +
         '  bodyH=' + Math.round(document.body.getBoundingClientRect().height),
       'scrollY=' + Math.round(window.scrollY) + '  docH=' + de.scrollHeight,
+      'screen=' + (window.screen ? (window.screen.width + 'x' + window.screen.height) : 'n/a') +
+        '  screen/dpr=' + (window.screen ? Math.round(window.screen.height / (window.devicePixelRatio || 1)) : 'n/a'),
     ].join('\n');
     box.textContent = expanded ? text : 'diag ▸';
   };
