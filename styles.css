@@ -57,7 +57,11 @@ body {
 /* ---------- Toolbar ---------- */
 .toolbar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px; background: var(--bar-bg);
+  /* 顶部安全区：状态栏改成 black-translucent 之后内容会钻到状态栏下面，
+     这里补出刘海/灵动岛的高度，按钮才不会被时间、电量压住。
+     非 PWA / 非刘海屏上 env() 是 0，等于原来的 10px。 */
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--bar-bg);
   border-bottom: 1px solid var(--divider);
   gap: 12px; position: relative; z-index: 10;
 }
@@ -739,7 +743,9 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 }
 /* 超窄屏（≤400px）：进一步收紧，防工具栏溢出 */
 @media (max-width: 400px) {
-  .toolbar { padding: 7px 8px; gap: 6px; }
+  /* 窄屏这条会覆盖上面的基础 padding，安全区必须一起带上，否则手机上加了
+     black-translucent 之后按钮会被状态栏压住 */
+  .toolbar { padding: calc(7px + env(safe-area-inset-top)) 8px 7px; gap: 6px; }
   .toolbar-left { gap: 4px; }
   .actions { gap: 4px; }
   .btn, .btn.icon, .btn.view { padding-left: 8px; padding-right: 8px; }
@@ -748,7 +754,7 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
    320 上会溢出 11px。整体把按钮左右内边距收到 6px 换回 24px 空间，
    触摸目标只小 4px，比藏掉目录按钮更划算。 */
 @media (max-width: 340px) {
-  .toolbar { gap: 4px; padding: 7px 6px; }
+  .toolbar { gap: 4px; padding: calc(7px + env(safe-area-inset-top)) 6px 7px; }
   .actions { gap: 3px; }
   .btn, .btn.icon, .btn.view { padding-left: 6px; padding-right: 6px; }
   .lib-count { display: none; }
@@ -1380,6 +1386,8 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
   position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
   width: 320px; max-width: 86vw;
   display: flex; flex-direction: column;
+  /* 状态栏改透明后抽屉从 top:0 开始会被时间/电量压住标题，补出安全区 */
+  padding-top: env(safe-area-inset-top);
   background: var(--bg-soft);
   border-right: 1px solid var(--border);
   box-shadow: var(--shadow);
@@ -1556,6 +1564,7 @@ body.fullscreen #btnToc { display: none; }
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 100;
   width: 300px; max-width: 82vw;
   display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top);   /* 同文库抽屉：别被状态栏压住标题 */
   background: var(--bg-soft);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow);
