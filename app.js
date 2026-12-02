@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.37';
+const APP_VERSION = '5.38';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -7236,6 +7236,15 @@ function applyAppBg(url, settings) {
   el.style.setProperty('--bg-image', 'url("' + url + '")');
   el.style.setProperty('--bg-scrim', scrim);
   el.style.setProperty('--bg-fit', fit);
+  /* 同时写到 :root：html 自己也铺一层同样的壁纸图。
+     为什么需要两层 —— iOS 上 position:fixed 的容器在 black-translucent 下
+     盖不到 Home 指示条那圈，那条缝里露出的是 html 背景色；而 html 只能有一个
+     颜色，取整张图的平均色必然和该处实际颜色对不上（星空/风景图尤其明显，
+     平均色会被亮部拉灰）。让 html 直接铺同一张图，露出来的就是壁纸本身。
+     两层完全重叠，视觉上看不出差别。 */
+  const root = document.documentElement.style;
+  root.setProperty('--bg-image', 'url("' + url + '")');
+  root.setProperty('--bg-fit', fit);
   el.classList.add('active');
   document.body.classList.add('has-app-bg');
   syncThemeColorWithBg(url, scrim);
