@@ -1735,7 +1735,16 @@ body.fullscreen #btnToc { display: none; }
    作用范围：整个窗口，编辑区与预览区文字都浮在图上
    ============================================================ */
 .app-bg {
-  position: fixed; inset: 0; z-index: -1; display: none;
+  /* 覆盖到屏幕物理边缘，而不是只到「安全区内的视口」。
+     position:fixed + inset:0 在 black-translucent 下不含刘海和 Home 指示条区域，
+     那两块会露出 html 背景 —— 而 html 只能有一个颜色，取的是整张图的平均色
+     （星空壁纸会被中间的雪地、灯光拉成灰），和顶部/底部实际颜色对不上，
+     视觉上就是上下两条色带。用负的 safe-area 把容器撑出去才是根治。 */
+  position: fixed; z-index: -1; display: none;
+  top: calc(-1 * env(safe-area-inset-top));
+  right: calc(-1 * env(safe-area-inset-right));
+  bottom: calc(-1 * env(safe-area-inset-bottom));
+  left: calc(-1 * env(safe-area-inset-left));
   background-color: var(--bg);                 /* 不透明底，避免透出 html 默认白底 */
   background-image: var(--bg-image, none);
   background-size: var(--bg-fit, cover);
