@@ -675,46 +675,49 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 
 /* ===== 有壁纸时（body.has-app-bg） =====
  * 这时预览区是透明的（body.has-app-bg .preview-pane { background: transparent }），
- * 壁纸照片直接透上来。上面那套"跟随预览主题"的颜色在白底成立，
- * 压到照片上就完全失控了：紫图标落在人物脸上、黄块像贴纸、灰字糊成一片。
- * 所以壁纸模式下卡片自己带一层磨砂底衬，文字改为跟随【底衬】而不是预览主题。 */
+ * 壁纸照片直接透上来。上面那套"跟随预览主题"的颜色是给白底设计的，
+ * 压到照片上就失控：紫图标落在人物脸上、灰字糊成一片。
+ *
+ * 解法是【不加底衬】，靠"深字 + 白色光晕"保证可读性：
+ * text-shadow 在字周围垫一圈极淡的白光，相当于给文字描了边，
+ * 压在照片上能看清，视觉上又完全是透的 —— 卡片底色会挡住壁纸，也显笨重。 */
 body.has-app-bg #preview.is-empty .welcome-card {
-  /* 卡片有了左右内边距后内部宽度变窄，390px 上三个胶囊会被挤到两行。
-   * 单独把它放宽到 420px（手机上仍受视口限制），保持一行放下。 */
   max-width: 420px;
-  padding: 26px 18px 24px;
-  border-radius: 22px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--bg) 76%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-  backdrop-filter: blur(16px) saturate(1.15);
-  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
-  box-shadow: 0 14px 44px rgba(0, 0, 0, .26);
+  padding: 20px 14px;
+  color: #14181f;
 }
-/* 深色底衬上纯黄就够清楚了（对 #1b212c 约 8.6:1），不需要再拿黄块兜底 */
 body.has-app-bg #preview .welcome-card h2 {
-  color: #fbbf24;
+  color: #0d1117;
   background: none;
   padding: 0;
   display: block;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .95),
+               0 0 14px rgba(255, 255, 255, .9),
+               0 0 26px rgba(255, 255, 255, .6);
 }
-body.has-app-bg #preview .welcome-card .welcome-sub { color: var(--text); opacity: .74; }
-/* 卡片有左右内边距后内宽只剩 322px，三个胶囊按原尺寸会挤成两行（第三项掉下去）。
- * 壁纸模式下单独瘦一点：字号 12、内边距 5/10、间距 6 —— 三项共约 270px，稳在一行。 */
+body.has-app-bg #preview .welcome-card .welcome-sub {
+  color: #243040;
+  opacity: 1;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .8);
+}
+/* 徽标用半透明白，保持"有形"又不挡壁纸 */
+body.has-app-bg #preview .wc-badge {
+  background: rgba(255, 255, 255, .42);
+  color: #14181f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+/* 胶囊同理：半透明白底 + 白描边，让三项各自成形 */
 body.has-app-bg #preview .welcome-feats { gap: 6px; }
 body.has-app-bg #preview .welcome-feats li {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  color: #14181f;
   font-size: 12px;
   padding: 5px 10px;
   gap: 4px;
+  background: rgba(255, 255, 255, .4);
+  border: 1px solid rgba(255, 255, 255, .62);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 8px rgba(255, 255, 255, .7);
 }
-body.has-app-bg #preview .welcome-feats .ic { color: #fbbf24; opacity: .95; }
-body.has-app-bg #preview .wc-badge {
-  background: color-mix(in srgb, #fbbf24 16%, transparent);
-  color: #fbbf24;
-}
+body.has-app-bg #preview .welcome-feats .ic { color: #14181f; opacity: .85; }
 
 #preview .welcome-card h2 {
   margin: 0 0 9px; font-weight: 700;
