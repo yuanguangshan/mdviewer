@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.56';
+const APP_VERSION = '5.57';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1177,13 +1177,13 @@ function readAiInit() {
 
   document.getElementById('rapClose').addEventListener('click', readAiClose);
   document.getElementById('rapCopy').addEventListener('click', () => {
-    const body = document.getElementById('rapBody');
-    const txt = body.innerText.trim();
+    // 带上下文复制：首问用选中的原文做引用，追问保留「问：」，答案用原始 Markdown
+    const txt = readAiConversationMd({ quote: true });
     if (!txt) { flash('还没有回答'); return; }
     (navigator.clipboard && navigator.clipboard.writeText
       ? navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt))
       : (fallbackCopy(txt), Promise.resolve())
-    ).then(() => flash('已复制回答'), () => flash('复制失败'));
+    ).then(() => flash('已复制问答'), () => flash('复制失败'));
   });
   document.getElementById('rapInsert').addEventListener('click', readAiInsertToDoc);
   document.getElementById('rapSend').addEventListener('click', () => readAiAsk(document.getElementById('rapInput').value));
@@ -1495,13 +1495,21 @@ function readAiClose() {
 }
 
 // 把「原文摘录 + 问答」追加到文档末尾：读书笔记的常见需求
-function readAiInsertToDoc() {
-  /* 取原文，不从 DOM 取。
-   * 以前用 #rapBody 的 innerText —— 那是已经渲染成 HTML 的容器，innerText 会把
-   * 代码块（```）、行内代码、加粗、表格、LaTeX 公式全部展平成纯文本；
-   * 多轮追问时还会把右对齐气泡里的用户问题一起混进正文。
-   * readAiMessages 里本来就存着模型的原始 Markdown，直接用。 */
-  if (!readAiMessages.length) { flash('还没有回答'); return; }
+/* 把当前解读会话拼成 Markdown —— 复制和插入文档共用。
+ *
+ * 为什么不用 #rapBody 的 innerText：
+ *   · 那是已渲染的 HTML，innerText 会把代码块（```）、行内代码、加粗、表格、
+ *     LaTeX 公式全部展平成纯文本；
+ *   · 问题气泡根本不在 #rapBody 里，所以以前「复制」只复制到了答案，
+ *     粘贴出去看不出在回答什么问题。
+ * readAiMessages 里存的是模型的原始 Markdown 和用户的原话，直接拼。
+ *
+ * opts.quote：首问是「请解读这段文字」，不是真的提问，用选中的原文做引用块代替。
+ * opts.heading：在开头加一个小标题（插入文档时用，复制时不需要）。
+ */
+function readAiConversationMd(opts) {
+  opts = opts || {};
+  if (!readAiMessages.length) return '';
   const rounds = [];
   let cur = null;
   readAiMessages.forEach((m) => {
@@ -1509,17 +1517,47 @@ function readAiInsertToDoc() {
     else if (cur) cur.a = m.content;
     else rounds.push({ q: '', a: m.content });
   });
-  let txt;
-  if (rounds.length <= 1) {
-    txt = (rounds[0] && rounds[0].a) || '';
-  } else {
-    // 多轮：按 Q/A 结构化，保留每轮的原始 Markdown
-    txt = rounds.map((r, i) => '**Q' + (i + 1) + '：** ' + r.q + '\n\n' + r.a).join('\n\n');
+  /* 顺序：原文引用 → 标题（可选）→ 首轮答案 → 追问/答案…
+   * 插入文档时的成品形如：
+   *     > 选中的原文
+   *
+   *     **AI 解读**
+   *
+   *     第一轮答案
+   *
+   *     **问：追问**
+   *
+   *     第二轮答案
+   * 复制时没有标题，就是「引用 + 问答」。 */
+  const parts = [];
+  if (opts.quote && readAiSelection) {
+    const q = readAiSelection.length > 300 ? readAiSelection.slice(0, 300) + '…' : readAiSelection;
+    parts.push('> ' + q.replace(/\n/g, '\n> '));
   }
-  txt = String(txt || '').trim();
+  if (opts.heading) parts.push(opts.heading);
+  rounds.forEach((r, i) => {
+    if (i > 0) {
+      // 追问：带上用户的问题，否则粘贴出去看不出在回答什么
+      if (r.q) parts.push('**问：' + r.q + '**');
+    } else if (!opts.quote && r.q && r.q !== '请解读这段文字') {
+      // 没有原文引用时，首问若是真实提问也要带上
+      parts.push('**问：' + r.q + '**');
+    }
+    if (r.a) parts.push(r.a);
+  });
+  return parts.join('\n\n').trim();
+}
+
+function readAiInsertToDoc() {
+  /* 取原文，不从 DOM 取。
+   * 以前用 #rapBody 的 innerText —— 那是已经渲染成 HTML 的容器，innerText 会把
+   * 代码块（```）、行内代码、加粗、表格、LaTeX 公式全部展平成纯文本；
+   * 多轮追问时还会把右对齐气泡里的用户问题一起混进正文。
+   * readAiMessages 里本来就存着模型的原始 Markdown，直接用。 */
+  // 插入时同样带上原文引用和追问 —— 只有答案的话，日后回看不知道在说什么
+  const txt = readAiConversationMd({ quote: true, heading: '**AI 解读**' });
   if (!txt) { flash('还没有回答'); return; }
-  const quote = readAiSelection.length > 300 ? readAiSelection.slice(0, 300) + '…' : readAiSelection;
-  const block = '\n\n> ' + quote.replace(/\n/g, '\n> ') + '\n\n**AI 解读**\n\n' + txt + '\n';
+  const block = '\n\n' + txt + '\n';
   // 走 replaceRange（内部 execCommand insertText）而不是整篇赋值，原生撤销链不断
   const at = editor.value.length;
   replaceRange(at, at, block, { label: '插入 AI 解读', select: [at + block.length, at + block.length] });
