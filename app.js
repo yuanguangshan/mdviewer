@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.69';
+const APP_VERSION = '5.70';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -984,9 +984,9 @@ function renderMarkdown(opts) {
       + '<h2>开始创作</h2>'
       + '<p class="welcome-sub">安静地写，聪明地写</p>'
       + '<ul class="welcome-feats">'
-      + '<li>' + ICInline(WELCOME_ICONS.save, 15) + '<span>本地存储</span></li>'
-      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>划词解读</span></li>'
-      + '<li>' + ICInline(WELCOME_ICONS.book, 15) + '<span>逐章续写</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>AI 相伴</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.bookOpen, 15) + '<span>边读边问</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.pencil, 15) + '<span>自由书写</span></li>'
       + '</ul>'
       + '</div>';
   } else {
@@ -5470,7 +5470,9 @@ const WELCOME_ICONS = {
   pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/>',
   bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M2 12v3M22 12v3"/>',
-  book: '<path d="M4 19V5a2 2 0 0 1 2-2h11v18H6a2 2 0 0 0-2 2z"/><path d="M18 3h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2"/><path d="M11 8v6M8 11h6"/>'
+  book: '<path d="M4 19V5a2 2 0 0 1 2-2h11v18H6a2 2 0 0 0-2 2z"/><path d="M18 3h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2"/><path d="M11 8v6M8 11h6"/>',
+  bookOpen: '<path d="M12 7c-1.6-1.3-3.7-2-6-2H3v13h3c2.3 0 4.4.7 6 2"/><path d="M12 7c1.6-1.3 3.7-2 6-2h3v13h-3c-2.3 0-4.4.7-6 2z"/>',
+  pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'
 };
 
 function IC(name) {
