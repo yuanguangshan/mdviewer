@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.70';
+const APP_VERSION = '5.71';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -978,15 +978,20 @@ function renderMarkdown(opts) {
   if (!src.trim()) {
     /* 标题就用「开始创作」，不喊口号 —— 那句"从一句话写到一本书"口气太大，
      * 而且只有想写书的人有共鸣。真正要传达的是后面这行：稿子不上云、断网照写。
-     * 下面三个要点对应「存、读、写」，各自配一个图标。 */
+     * 三个要点是「拥有 → 读 → 写」的递进，不是并列的功能清单：
+     *   AI 随身   拥有：AI 是你的，跟着你走（暗合本地优先，不跟服务器走）
+     *   边读边问  读：划词即问
+     *   一键成书  写：大纲 → 逐章续写 → 终章后记
+     * 注意"一键成书"只是口号层面——实际是全自动写作的三档节奏，
+     * 功能介绍里必须写清"可全自动、可随时停"，不要暗示点一下就出整本书。 */
     html = '<div class="welcome-card">'
       + '<div class="wc-mark" aria-hidden="true">✍️</div>'
       + '<h2>开始创作</h2>'
       + '<p class="welcome-sub">安静地写，聪明地写</p>'
       + '<ul class="welcome-feats">'
-      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>AI 相伴</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>AI 随身</span></li>'
       + '<li>' + ICInline(WELCOME_ICONS.bookOpen, 15) + '<span>边读边问</span></li>'
-      + '<li>' + ICInline(WELCOME_ICONS.pencil, 15) + '<span>自由书写</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.book, 15) + '<span>一键成书</span></li>'
       + '</ul>'
       + '</div>';
   } else {
