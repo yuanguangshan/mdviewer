@@ -2137,17 +2137,18 @@ select:focus-visible,
 .sel-actions {
   position: fixed; z-index: 70;
   display: flex; align-items: center; gap: 6px;
-  /* 水平居中交给 CSS：JS 只写 top。
-     以前 JS 用 (innerWidth - act.offsetWidth)/2 算 left，但那时元素还是 hidden，
-     offsetWidth 是 0、落到 200 的兜底值，结果整体偏左 55px。
-     translateX(-50%) 不需要预先知道宽度，宽度变了也一直居中。 */
-  left: 50%; transform: translateX(-50%);
+  /* 跟随选区定位，left/top 都由 JS 写（见 readAiOnSelectionChange）。
+     注意：算坐标前元素必须是可见的，否则 offsetWidth 为 0 会算歪 ——
+     调用处先 act.hidden = false 再量。 */
 }
 .sel-actions[hidden] { display: none; }
 .sel-act {
-  padding: 6px 11px; border-radius: 8px;
+  /* 高度做到 44px：iOS 上这条会和系统选区菜单抢位置，
+     加大触摸目标是保证「就算被压住一半也还点得到」的最直接办法。 */
+  min-height: 44px;
+  padding: 11px 18px; border-radius: 12px;
   border: 1px solid var(--accent-soft); background: var(--accent); color: #fff;
-  font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.28);
+  font-size: 14px; line-height: 1; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.34);
   white-space: nowrap;
   /* 最小宽度兜底：这个按钮出现过「只剩一条竖线」—— 位置算对了、但宽度塌了，
      表现为屏幕上一条 1~2px 的蓝线。不管根因是内容没渲染还是布局被挤，

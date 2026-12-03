@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.90';
+const APP_VERSION = '5.91';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1323,11 +1323,31 @@ function readAiOnSelectionChange() {
     }
   } catch (_) { hide(); return; }
 
-  {
-    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;
-    /* 88px = 底栏高度 + Home 指示条安全区再留一点余量，和编辑模式的锚点一致 */
-    act.style.top = Math.round(Math.max(8, window.innerHeight - h - 88)) + 'px';
-  }
+  /* 位置：跟随选区，贴在选区下方（放不下就上方），离得远一点。
+   *
+   * 历史：v5.87/v5.88 曾改成固定底部居中，理由是 iOS 系统菜单会压在选区上。
+   * 但固定位置用起来"不知道在给哪段文字点按钮"，跟随选区更直观。
+   * 物理限制说清楚：iOS 的「拷贝/查询/翻译」是原生浮层，网页元素盖不住，
+   * 完全重合时点击会被它接住 —— 这不是 z-index 能解决的。
+   * 所以这里做的是【降低重合概率 + 提高命中率】：
+   *   · 偏移从 10px 拉到 52px，尽量离开系统菜单贴选区的那一圈
+   *   · 按钮高度 44px（触摸目标下限），被压住一半也还点得到
+   */
+  try {
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    const w = act.offsetWidth || 220, h = act.offsetHeight || 44;
+    let x = r.left + r.width / 2 - w / 2;
+    const GAP = 52;
+    let y = r.bottom + GAP;
+    if (y + h > window.innerHeight - 12) {
+      y = r.top - h - GAP;
+      if (y < 8) y = window.innerHeight - h - 12;
+    }
+    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
+    act.style.left = Math.round(x) + 'px';
+    act.style.top = Math.round(y) + 'px';
+  } catch (_) { hide(); return; }
   act.hidden = false;
   /* 显示之后再自检一次：如果量出来宽度/高度异常（内容还没渲染完、字体没加载、
      某些内核下 inline-flex 的尺寸计算滞后），或者整个落在视口外，
