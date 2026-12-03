@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.63';
+const APP_VERSION = '5.64';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -970,6 +970,9 @@ function renderMarkdown(opts) {
   // 大文档保护：超 1MB 或 5000 行时跳过开销大的后处理（代码高亮 / mermaid），
   // 保证输入停顿不把主线程卡死；预览正文仍正常渲染。行数用偏移缓存，不再全文 split。
   const heavyDoc = src.length > 1000000 || getLineOffsets(src).length > 5000;
+  /* 空白文档时给 #preview 挂一个标记，CSS 用它把欢迎卡片垂直居中。
+   * 不能无条件给 #preview 加 display:flex —— 那会改变正常文档的排版（尤其表格/图片）。 */
+  preview.classList.toggle('is-empty', !src.trim());
   let html;
   // --- 空状态：展示欢迎卡片，而非斜体占位符 ---
   if (!src.trim()) {

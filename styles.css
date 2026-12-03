@@ -665,9 +665,26 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
  * 用 var(--text) 的话，暗色 app 主题下得到的是浅色字 —— 白底浅字，几乎看不见。
  * 所以这里直接 inherit（继承 #preview 的颜色），再加一级特异性盖过 .markdown-body h2。 */
 #preview .welcome-card { color: inherit; }
+/* 空白文档时把卡片垂直居中。
+ * 只在 .is-empty 时生效 —— 无条件给 #preview 加 flex 会破坏正常文档排版。 */
+#preview.is-empty {
+  display: flex; flex-direction: column; justify-content: center;
+  min-height: 100%;
+}
+#preview.is-empty .welcome-card { margin: auto 0; }
+
 #preview .welcome-card h2 {
-  margin: 0 0 9px; font-weight: 700; color: inherit;
-  border: 0; padding: 0; font-size: 1.62em; line-height: 1.3; letter-spacing: -.01em;
+  margin: 0 0 9px; font-weight: 700;
+  /* 要"黄色显眼"，纯黄当文字色是做不到的：预览区是白底（github 等主题），
+   *   #fbbf24 对白底 1.67:1、#eab308 只有 1.92:1 —— 肉眼几乎糊在一起。
+   * 换成黄底 + 深字：黄色仍是那个亮黄，深字压在上面是 9.46:1，非常清楚。
+   * 视觉上也更像个"标记"，在整屏白底里一眼就能抓到。 */
+  color: #1f2328;
+  background: #fbbf24;
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 8px;
+  border: 0; font-size: 1.62em; line-height: 1.34; letter-spacing: -.01em;
 }
 .welcome-sub { margin: 0; font-size: 14.5px; color: inherit; opacity: .66; }
 /* 三个要点做成独立胶囊：平铺成一行散字时既不成形也不显眼 */
