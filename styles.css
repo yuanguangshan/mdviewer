@@ -652,14 +652,13 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 .welcome-card { text-align: center; max-width: 360px; margin: 0 auto; }
 /* 圆角方底徽标：给空白页一个明确的视觉焦点。
  * 之前是一个 56px 的描边图标，太细、和正文一个重量级，撑不起"欢迎页"。 */
-#preview .wc-badge {
-  width: 64px; height: 64px; border-radius: 20px;
-  display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 16px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+/* 顶部用 emoji ✍️，不用 SVG：这个位置是"欢迎页的装饰"，emoji 的笔画粗细
+ * 和明暗比线性图标更有温度，也更配"开始创作"这个语境。 */
+#preview .welcome-card .wc-mark {
+  font-size: 52px; line-height: 1;
+  margin: 0 auto 14px;
+  display: block; text-align: center;
 }
-#preview .wc-badge .ic { width: 32px; height: 32px; opacity: 1; }
 /* welcome-card 是 #preview 的内容。文字颜色必须跟随【预览主题】，不是 app 主题：
  * github 等预览主题会给 .markdown-body 一个浅色底（白）和深色字（#1f2328）。
  * 用 var(--text) 的话，暗色 app 主题下得到的是浅色字 —— 白底浅字，几乎看不见。
@@ -686,25 +685,19 @@ body.has-app-bg #preview.is-empty .welcome-card {
   padding: 20px 14px;
   color: #14181f;
 }
+/* 壁纸模式下不描边、不加光晕 —— 直接靠文字颜色本身对比。
+ * 深色字压在浅色壁纸上够清楚；真要更深就调色，不要靠隐形描边糊。 */
 body.has-app-bg #preview .welcome-card h2 {
   color: #0d1117;
   background: none;
   padding: 0;
   display: block;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .95),
-               0 0 14px rgba(255, 255, 255, .9),
-               0 0 26px rgba(255, 255, 255, .6);
+  text-shadow: none;
 }
 body.has-app-bg #preview .welcome-card .welcome-sub {
-  color: #243040;
+  color: #1f2733;
   opacity: 1;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .8);
-}
-/* 徽标用半透明白，保持"有形"又不挡壁纸 */
-body.has-app-bg #preview .wc-badge {
-  background: rgba(255, 255, 255, .42);
-  color: #14181f;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+  text-shadow: none;
 }
 /* 胶囊同理：半透明白底 + 白描边，让三项各自成形 */
 body.has-app-bg #preview .welcome-feats { gap: 6px; }
@@ -713,9 +706,9 @@ body.has-app-bg #preview .welcome-feats li {
   font-size: 12px;
   padding: 5px 10px;
   gap: 4px;
-  background: rgba(255, 255, 255, .4);
-  border: 1px solid rgba(255, 255, 255, .62);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 0 8px rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .42);
+  border: 1px solid rgba(255, 255, 255, .68);
+  text-shadow: none;
 }
 body.has-app-bg #preview .welcome-feats .ic { color: #14181f; opacity: .85; }
 

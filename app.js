@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.66';
+const APP_VERSION = '5.67';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -980,7 +980,7 @@ function renderMarkdown(opts) {
      * 而且只有想写书的人有共鸣。真正要传达的是后面这行：稿子不上云、断网照写。
      * 下面三个要点对应「存、读、写」，各自配一个图标。 */
     html = '<div class="welcome-card">'
-      + '<div class="wc-badge">' + ICInline(WELCOME_ICONS.pen, 32) + '</div>'
+      + '<div class="wc-mark" aria-hidden="true">✍️</div>'
       + '<h2>开始创作</h2>'
       + '<p class="welcome-sub">不上传云端，断网照常写</p>'
       + '<ul class="welcome-feats">'
