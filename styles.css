@@ -725,6 +725,7 @@ body.has-app-bg #preview .welcome-poem {
   opacity: 1;
   border-top-color: rgba(255, 255, 255, .2);
 }
+body.has-app-bg #preview .welcome-sign { color: rgba(255, 255, 255, .62); opacity: 1; }
 
 #preview .welcome-card h2 {
   margin: 0 0 9px; font-weight: 700;
@@ -760,6 +761,16 @@ body.has-app-bg #preview .welcome-poem {
 /* 卡片底部的小诗：一行一句，行距放宽，颜色压淡 —— 它不该和标题抢注意力，
  * 只是让人停一下。用 div/p 而不是 blockquote，免得被 .markdown-body blockquote
  * 的左竖线和底色接管。 */
+/* 落款：右对齐，比诗再淡一点。中式题款的惯例位置就是右下。 */
+#preview .welcome-sign {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: .04em;
+  text-align: right;
+  color: inherit;
+  opacity: .46;
+}
 #preview .welcome-poem {
   margin: 20px 0 0;
   padding: 15px 0 0;
