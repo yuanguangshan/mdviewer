@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.54';
+const APP_VERSION = '5.55';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1489,15 +1489,34 @@ function readAiClose() {
 
 // 把「原文摘录 + 问答」追加到文档末尾：读书笔记的常见需求
 function readAiInsertToDoc() {
-  const body = document.getElementById('rapBody');
-  const txt = body.innerText.trim();
+  /* 取原文，不从 DOM 取。
+   * 以前用 #rapBody 的 innerText —— 那是已经渲染成 HTML 的容器，innerText 会把
+   * 代码块（```）、行内代码、加粗、表格、LaTeX 公式全部展平成纯文本；
+   * 多轮追问时还会把右对齐气泡里的用户问题一起混进正文。
+   * readAiMessages 里本来就存着模型的原始 Markdown，直接用。 */
+  if (!readAiMessages.length) { flash('还没有回答'); return; }
+  const rounds = [];
+  let cur = null;
+  readAiMessages.forEach((m) => {
+    if (m.role === 'user') { cur = { q: m.content, a: '' }; rounds.push(cur); }
+    else if (cur) cur.a = m.content;
+    else rounds.push({ q: '', a: m.content });
+  });
+  let txt;
+  if (rounds.length <= 1) {
+    txt = (rounds[0] && rounds[0].a) || '';
+  } else {
+    // 多轮：按 Q/A 结构化，保留每轮的原始 Markdown
+    txt = rounds.map((r, i) => '**Q' + (i + 1) + '：** ' + r.q + '\n\n' + r.a).join('\n\n');
+  }
+  txt = String(txt || '').trim();
   if (!txt) { flash('还没有回答'); return; }
   const quote = readAiSelection.length > 300 ? readAiSelection.slice(0, 300) + '…' : readAiSelection;
   const block = '\n\n> ' + quote.replace(/\n/g, '\n> ') + '\n\n**AI 解读**\n\n' + txt + '\n';
-  // 用 applyProgrammatic 而不是 editor.value += ...：后者同样会清空原生撤销栈，
-  // 而且 += 这种写法在我上一轮「扫 editor.value = 」时被漏掉了（只扫了等号）。
-  const next = editor.value + block;
-  applyProgrammatic(next, '插入 AI 解读', next.length, next.length);
+  // 走 replaceRange（内部 execCommand insertText）而不是整篇赋值，原生撤销链不断
+  const at = editor.value.length;
+  replaceRange(at, at, block, { label: '插入 AI 解读', select: [at + block.length, at + block.length] });
+  afterChange();
   flash('已追加到文档末尾');
   readAiClose();
 }
@@ -4534,9 +4553,10 @@ const AI_ACTIONS = {
       promptText: content,
       onApply: (full) => {
         const block = '> **💡 AI 摘要**\n> ' + full.replace(/\n+/g, '\n> ') + '\n\n---\n\n';
-        // 走 applyProgrammatic 而不是直接赋值：直接改 editor.value 会清空浏览器原生撤销栈，
-        // 自建 undoStack 里也不会有这一步，按 Ctrl+Z 就什么都撤不回来
-        applyProgrammatic(block + editor.value, 'AI 摘要', 0, 0);
+        // 在文首插入（等价于 block + editor.value，但走 replaceRange，
+        // execCommand 会保留浏览器原生撤销链，不会把手打的内容一起变不可撤）
+        replaceRange(0, 0, block, { label: 'AI 摘要' });
+        afterChange();
         toast('AI 摘要已插入文首', 'ok');
       }
     });
@@ -4600,7 +4620,7 @@ const AI_ACTIONS = {
 
     aiRunStream({
       label: 'AI 书籍大纲',
-      systemPrompt: '你是一名资深的图书策划与写作教练。请根据用户给出的主题或素材，策划一份结构清晰、层次分明的书籍大纲（含推荐书名、篇章结构、各章要点）。硬性格式要求：每一章的标题必须单独成行，且严格使用「## 第X章：章名」的格式（X 用一、二、三…中文小写数字，如「第一章」，切勿使用壹、贰、叁等大写数字写成「第壹章」——大写数字会导致后续 AI 续写无法识别该章），章内要点用列表；这是后续 AI 逐章续写功能解析章节的依据，不得使用其他章标题写法。使用 Markdown 格式，只输出大纲正文：',
+      systemPrompt: '你是一名资深的图书策划与写作教练。请根据用户给出的主题或素材，策划一份结构清晰、层次分明的书籍大纲（含推荐书名、篇章结构、各章要点）。硬性格式要求：每一章的标题必须单独成行，且严格使用「## 第X章：章名」的格式（X 用中文数字，如「第一章」「第二章」），章内要点用列表；这是后续 AI 逐章续写功能解析章节的依据，不得使用其他章标题写法。使用 Markdown 格式，只输出大纲正文：',
       promptText: selected,
       onApply: (full) => {
         // 保留选中的主题/素材，把大纲追加在其后（而非覆盖选区）；无选区则插入光标处。
@@ -4709,8 +4729,10 @@ const AI_ACTIONS = {
       onApply: (full) => {
         // 隐形进度标记 + 章正文，统一追加到文档末尾（标记在预览中不可见）
         const insertText = '\n\n<!-- ai-chapter:' + target.num + ' -->\n\n' + full.trim() + '\n';
-        const nextChap = editor.value.replace(/\s*$/, '') + insertText;
-        applyProgrammatic(nextChap, '续写' + chapLabel, nextChap.length, nextChap.length);
+        const end = editor.value.length;
+        replaceRange(end, end, insertText, { label: '续写' + chapLabel,
+                                            select: [end + insertText.length, end + insertText.length] });
+        afterChange();
         editor.scrollTop = editor.scrollHeight;
         toast('✍️ ' + chapLabel + ' 已写完并追加到文末', 'ok');
       },
@@ -4765,8 +4787,9 @@ const AI_ACTIONS = {
       onApply: (full) => {
         // 隐形标记 + 后记正文，统一追加到文档末尾（标记在预览中不可见）
         const insertText = '\n\n<!-- ai-epilogue -->\n\n' + full.trim() + '\n';
-        const nextEpi = editor.value.replace(/\s*$/, '') + insertText;
-        applyProgrammatic(nextEpi, '终章后记', nextEpi.length, nextEpi.length);
+        const endEpi = editor.value.length;
+        replaceRange(endEpi, endEpi, insertText, { label: '终章后记',
+                                                   select: [endEpi + insertText.length, endEpi + insertText.length] });
         editor.scrollTop = editor.scrollHeight;
         toast('📝 终章后记已追加到文末', 'ok');
         // 自动流程触发：写完后记即结束写作（不再续章），复位开关并隐藏面板
@@ -6662,12 +6685,11 @@ function fileToDataURL(file) {
 }
 function insertAtCursor(text) {
   const s = editor.selectionStart, e = editor.selectionEnd;
-  const next = editor.value.slice(0, s) + text + editor.value.slice(e);
   const pos = s + text.length;
-  pushUndo('插入内容');                        // 图片 / 播客 / AI 结果插入也可 Ctrl+Z 撤回
-  editor.value = next;
-  editor.selectionStart = editor.selectionEnd = pos;
-  editor.dispatchEvent(new Event('input'));   // 触发 afterChange（渲染 / 统计 / 草稿）
+  // 走 replaceRange（execCommand insertText）：浏览器原生撤销栈连着，
+  // 手打完再插一张图，第一次 Ctrl+Z 撤图、第二次还能继续撤手打的内容。
+  // 以前是 editor.value = next，会把原生撤销栈整个清空。
+  replaceRange(s, e, text, { label: '插入内容', select: [pos, pos] });
   editor.focus();
 }
 // 大图压缩：>2MB 时经 canvas 降采样（长边≤2560px）并转 webp，
