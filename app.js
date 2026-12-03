@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.71';
+const APP_VERSION = '5.72';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -993,6 +993,13 @@ function renderMarkdown(opts) {
       + '<li>' + ICInline(WELCOME_ICONS.bookOpen, 15) + '<span>边读边问</span></li>'
       + '<li>' + ICInline(WELCOME_ICONS.book, 15) + '<span>一键成书</span></li>'
       + '</ul>'
+      + '<p class="welcome-poem">'
+      + '灯是自己点的，<br>'
+      + '房间不必有窗。<br>'
+      + '手指停在哪一行，<br>'
+      + '哪一行就抬起头来。<br>'
+      + '写到最后一页，夜刚好合上。'
+      + '</p>'
       + '</div>';
   } else {
     try {

@@ -668,6 +668,10 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
  * 只在 .is-empty 时生效 —— 无条件给 #preview 加 flex 会破坏正常文档排版。 */
 #preview.is-empty {
   display: flex; flex-direction: column; justify-content: center;
+  /* align-items: center 不能少 —— 主轴是垂直方向，justify-content 只管上下；
+   * 水平是交叉轴，默认 stretch。卡片有 max-width 撑不满容器时会靠左，
+   * 桌面上就表现为"垂着居中但整体贴左边"（实测 1280 宽：左 26px，右 894px）。 */
+  align-items: center;
   min-height: 100%;
 }
 #preview.is-empty .welcome-card { margin: auto 0; }
@@ -716,6 +720,11 @@ body.has-app-bg #preview .welcome-feats li {
   text-shadow: none;
 }
 body.has-app-bg #preview .welcome-feats .ic { color: #fff; opacity: .9; }
+body.has-app-bg #preview .welcome-poem {
+  color: rgba(255, 255, 255, .72);
+  opacity: 1;
+  border-top-color: rgba(255, 255, 255, .2);
+}
 
 #preview .welcome-card h2 {
   margin: 0 0 9px; font-weight: 700;
@@ -747,6 +756,20 @@ body.has-app-bg #preview .welcome-feats .ic { color: #fff; opacity: .9; }
 .welcome-feats .ic {
   width: 15px; height: 15px; flex: none;
   color: var(--accent); opacity: .9;
+}
+/* 卡片底部的小诗：一行一句，行距放宽，颜色压淡 —— 它不该和标题抢注意力，
+ * 只是让人停一下。用 div/p 而不是 blockquote，免得被 .markdown-body blockquote
+ * 的左竖线和底色接管。 */
+#preview .welcome-poem {
+  margin: 20px 0 0;
+  padding: 15px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 12.5px;
+  line-height: 2;
+  letter-spacing: .02em;
+  color: inherit;
+  opacity: .58;
+  text-align: center;
 }
 .welcome-card kbd {
   font-family: var(--mono); font-size: 12px; padding: 1px 6px; border-radius: 5px;
