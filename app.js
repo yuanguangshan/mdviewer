@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.68';
+const APP_VERSION = '5.69';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -982,7 +982,7 @@ function renderMarkdown(opts) {
     html = '<div class="welcome-card">'
       + '<div class="wc-mark" aria-hidden="true">✍️</div>'
       + '<h2>开始创作</h2>'
-      + '<p class="welcome-sub">不上传云端，断网照常写</p>'
+      + '<p class="welcome-sub">安静地写，聪明地写</p>'
       + '<ul class="welcome-feats">'
       + '<li>' + ICInline(WELCOME_ICONS.save, 15) + '<span>本地存储</span></li>'
       + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>划词解读</span></li>'
