@@ -2246,11 +2246,13 @@ select:focus-visible,
 #rapBody .rap-a li { margin: 0; }
 #rapBody .rap-a li + li { margin-top: 4px; }
 #rapBody .rap-a li > p { margin: 0; }
-/* marked 在 </p> 和 </li> 之间留了一个换行符（空白文本节点），
- * list-item 会为它撑出一个匿名行框 —— 这就是那多出来的 22px。
- * 把「唯一子元素是 p」的那种 p 改成 inline，它就不再产生块级行框，
- * 匿名行框随之消失。用 :only-child 限定，避免误伤 li 里有多段/嵌套列表的情况。 */
-#rapBody .rap-a li > p:only-child { display: inline; }
+/* ⚠️ 不要试图把 li > p 改成 inline 去消掉那个匿名行框（22px）。
+ * v5.80 试过一次：p 变 inline 后多行列表项的高度会塌陷，
+ * 「蓄水坝。」和下一项「县境蒙利」直接叠在一起。
+ * ⚠️ 也不要给 li 加 line-height: 0（v5.78 试过），那会把 ::marker 的
+ * 盒子一起压扁，序号和第一行文字重叠。
+ * 结论：这 22px 是 list-item 为空白文本节点撑出的行框，副作用最小的做法
+ * 就是留着它 —— 视觉上就是正常的段落间距，不值得为省这点空间冒险。 */
 #rapBody .rap-a li > p + p { margin-top: .4em; }
 #rapBody .rap-a > *:first-child { margin-top: 0; }
 #rapBody .rap-a > *:last-child { margin-bottom: 0; }
