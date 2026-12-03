@@ -2246,6 +2246,11 @@ select:focus-visible,
 #rapBody .rap-a li { margin: 0; }
 #rapBody .rap-a li + li { margin-top: 4px; }
 #rapBody .rap-a li > p { margin: 0; }
+/* marked 在 </p> 和 </li> 之间留了一个换行符（空白文本节点），
+ * list-item 会为它撑出一个匿名行框 —— 这就是那多出来的 22px。
+ * 把「唯一子元素是 p」的那种 p 改成 inline，它就不再产生块级行框，
+ * 匿名行框随之消失。用 :only-child 限定，避免误伤 li 里有多段/嵌套列表的情况。 */
+#rapBody .rap-a li > p:only-child { display: inline; }
 #rapBody .rap-a li > p + p { margin-top: .4em; }
 #rapBody .rap-a > *:first-child { margin-top: 0; }
 #rapBody .rap-a > *:last-child { margin-bottom: 0; }
