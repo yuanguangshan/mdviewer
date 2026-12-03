@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.49';
+const APP_VERSION = '5.50';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1196,8 +1196,24 @@ function readAiOnSelectionChange() {
     }
     const w = btn.offsetWidth || 96, h = btn.offsetHeight || 32;   // 用实测尺寸，别猜
     let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    let y = r.top - h - 8;
-    if (y < 8) y = Math.min(window.innerHeight - h - 8, r.bottom + 8);   // 顶部放不下就放下面
+    /* 按钮放选区【下方】，不能放上方。
+     *
+     * 依据 contenteditable.lab《Mobile Selection Toolbar》：
+     *   "iOS Safari displays a toolbar ABOVE the selected text with standard actions."
+     *   "Mobile selection toolbars are system-level UI elements that cannot be
+     *    fully customized."
+     * 也就是系统那条「拷贝 / 查询 / 翻译 / 分享」永远在选区上方，位置还不受控。
+     * 原来 y = r.top - h - 8 正好落在它身上，所以选中文字后两个条叠在一起。
+     *
+     * 下方放不下（选区贴着视口底部、或软键盘把视口压小）时：
+     *   · 先尝试上方 —— 此时系统菜单仍在最上面，我们紧贴选区上方也还在它下面
+     *   · 上方也放不下就贴视口底，宁可离选区远一点，也不要和系统菜单重叠
+     * 桌面浏览器没有这种 callout，放上下都行，统一放下方即可。 */
+    let y = r.bottom + 10;
+    if (y + h > window.innerHeight - 12) {
+      y = r.top - h - 10;
+      if (y < 8) y = window.innerHeight - h - 12;
+    }
     // 再夹一次：翻到下方后如果仍出界（选区贴着视口底部），贴回可视区
     x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
     y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
