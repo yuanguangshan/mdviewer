@@ -2378,16 +2378,19 @@ select:focus-visible,
    15px / 行高 1.75 是中文移动端的舒适区间；行距也放宽，密排会让眼睛累。 */
 .read-ai-panel .markdown-body { font-size: 15px; line-height: 1.75; color: var(--text); }
 .read-ai-panel .markdown-body a { color: var(--accent-soft); }
-/* 粗体换色：AI 回答里 **第一步** / **不确定的地方** 这类标记很密，
-   只加粗在同色下不够跳，扫读时容易漏。
-   颜色用 accent 和正文色按 68:32 混合 —— 深色主题下向浅偏（变亮），
-   亮色主题下向深偏（变深），一套值两个主题都够对比度；
-   直接用 --accent 不行：它在两个主题里都是 #4f46e5，
-   压在深色面板 #1e222b 上只有 3.5:1。 */
+/* 粗体用黄色：AI 回答里 **第一步** / **不确定的地方** 这类标记很密，
+   只加粗不够跳，扫读时容易漏。
+   深色面板（默认主题）用亮黄 #fbbf24，对 #1e222b 是 9.67:1；
+   亮色主题面板是白底，亮黄只有 1.67:1，换成深琥珀 #b45309（5.02:1）。
+   和欢迎页那张卡片的黄保持同一个色系。 */
 .read-ai-panel .markdown-body strong,
 .read-ai-panel .markdown-body b {
-  color: color-mix(in srgb, var(--accent) 68%, var(--text));
+  color: #fbbf24;
   font-weight: 600;
+}
+[data-theme="light"] .read-ai-panel .markdown-body strong,
+[data-theme="light"] .read-ai-panel .markdown-body b {
+  color: #b45309;
 }
 .read-ai-panel .markdown-body > :first-child { margin-top: 0; }
 .read-ai-panel .markdown-body > :last-child { margin-bottom: 0; }
