@@ -655,11 +655,37 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 }
 /* 空状态的大图标：原来放的是 emoji，字号就是尺寸；换成 SVG 后要用 width/height 定尺寸，
    否则会退回 .ic 的 18px，在 56px 的留白里显得特别小。 */
-.welcome-emoji { margin-bottom: 12px; opacity: .75; display: flex; justify-content: center; }
-.welcome-emoji .ic { width: 56px; height: 56px; stroke-width: 1.4; }
-.welcome-card h2 { margin: 0 0 8px; font-weight: 600; color: var(--text); border: 0; padding: 0; }
-.welcome-sub { margin: 0 0 4px; font-size: 14px; }
+.welcome-emoji { margin-bottom: 12px; display: flex; justify-content: center; }
+/* 图标改成内联 SVG 后用 currentColor 描边，颜色得在这里给 ——
+   以前走雪碧图时由 symbol 自带的 stroke 决定。 */
+.welcome-emoji .ic {
+  width: 56px; height: 56px;
+  color: var(--accent); opacity: .55;
+}
+/* welcome-card 是 #preview 的内容。文字颜色必须跟随【预览主题】，不是 app 主题：
+ * github 等预览主题会给 .markdown-body 一个浅色底（白）和深色字（#1f2328）。
+ * 用 var(--text) 的话，暗色 app 主题下得到的是浅色字 —— 白底浅字，几乎看不见。
+ * 所以这里直接 inherit（继承 #preview 的颜色），再加一级特异性盖过 .markdown-body h2。 */
+#preview .welcome-card { color: inherit; }
+#preview .welcome-card h2 {
+  margin: 0 0 8px; font-weight: 600; color: inherit;
+  border: 0; padding: 0; font-size: 1.5em; line-height: 1.3;
+}
+.welcome-sub { margin: 0 0 4px; font-size: 14px; color: inherit; opacity: .62; }
 .welcome-note { margin: 0; font-size: 13px; }
+/* 三个要点：图标 + 文字，横排居中；窄屏自动换行不断字 */
+.welcome-feats {
+  list-style: none; margin: 14px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px;
+}
+.welcome-feats li {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 13px; color: inherit; opacity: .62; white-space: nowrap;
+}
+.welcome-feats .ic {
+  width: 15px; height: 15px; flex: none;
+  color: var(--accent); opacity: .9;
+}
 .welcome-card kbd {
   font-family: var(--mono); font-size: 12px; padding: 1px 6px; border-radius: 5px;
   border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
