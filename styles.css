@@ -685,32 +685,37 @@ body.has-app-bg #preview.is-empty .welcome-card {
   padding: 20px 14px;
   color: #14181f;
 }
-/* 壁纸模式下不描边、不加光晕 —— 直接靠文字颜色本身对比。
- * 深色字压在浅色壁纸上够清楚；真要更深就调色，不要靠隐形描边糊。 */
+/* 壁纸模式：白字。
+ * 不用描边、不加光晕、不加底衬 —— 直接靠文字颜色本身对比。
+ * 颜色分布：
+ *   标题   #fff
+ *   副行   rgba(255,255,255,.82)
+ *   胶囊   白字 + 半透明深底（否则白字浮在浅壁纸上没有边界）
+ * 壁纸偏深时白字最清楚；偏浅时胶囊的深底会帮它兜住。 */
+body.has-app-bg #preview.is-empty .welcome-card { color: #fff; }
 body.has-app-bg #preview .welcome-card h2 {
-  color: #0d1117;
+  color: #fff;
   background: none;
   padding: 0;
   display: block;
   text-shadow: none;
 }
 body.has-app-bg #preview .welcome-card .welcome-sub {
-  color: #1f2733;
+  color: rgba(255, 255, 255, .82);
   opacity: 1;
   text-shadow: none;
 }
-/* 胶囊同理：半透明白底 + 白描边，让三项各自成形 */
 body.has-app-bg #preview .welcome-feats { gap: 6px; }
 body.has-app-bg #preview .welcome-feats li {
-  color: #14181f;
+  color: #fff;
   font-size: 12px;
   padding: 5px 10px;
   gap: 4px;
-  background: rgba(255, 255, 255, .42);
-  border: 1px solid rgba(255, 255, 255, .68);
+  background: rgba(0, 0, 0, .26);
+  border: 1px solid rgba(255, 255, 255, .34);
   text-shadow: none;
 }
-body.has-app-bg #preview .welcome-feats .ic { color: #14181f; opacity: .85; }
+body.has-app-bg #preview .welcome-feats .ic { color: #fff; opacity: .9; }
 
 #preview .welcome-card h2 {
   margin: 0 0 9px; font-weight: 700;
