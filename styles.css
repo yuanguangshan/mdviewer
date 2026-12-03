@@ -2334,6 +2334,14 @@ select:focus-visible,
 .rap-act:hover .ic { opacity: 1; transform: translateY(-1px); }
 .rap-act:active { transform: scale(.97); }
 .rap-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 一次性成功反馈：按钮短暂转成 accent 描边 + accent 字，1.6s 后复原。
+   面板会盖住状态栏，flash() 的提示在这里看不见，所以反馈要落在按钮本身上。 */
+.rap-act.rap-act-ok {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.rap-act.rap-act-ok .ic { opacity: 1; }
 /* 两个动作同等权重，不设主/次配色。
  * 它们都是次要操作（重心在回答上）；而且「插入文档」会改动正文，
  * 比「复制」更需要谨慎，用 accent 高亮引导用户去点反而是误导 ——

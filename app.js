@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.85';
+const APP_VERSION = '5.86';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1248,10 +1248,14 @@ function readAiInit() {
     // 带上下文复制：首问用选中的原文做引用，追问保留「问：」，答案用原始 Markdown
     const txt = readAiConversationMd({ quote: true });
     if (!txt) { flash('还没有回答'); return; }
+    const btn = document.getElementById('rapCopy');
     (navigator.clipboard && navigator.clipboard.writeText
       ? navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt))
       : (fallbackCopy(txt), Promise.resolve())
-    ).then(() => flash('已复制问答'), () => flash('复制失败'));
+    ).then(
+      () => { rapFlashButton(btn, '已复制'); flash('已复制问答'); },
+      () => { rapFlashButton(btn, '复制失败', 2000); flash('复制失败'); }
+    );
   });
   document.getElementById('rapInsert').addEventListener('click', readAiInsertToDoc);
   document.getElementById('rapSend').addEventListener('click', () => readAiAsk(document.getElementById('rapInput').value));
@@ -1580,6 +1584,31 @@ function readAiClose() {
  * opts.quote：首问是「请解读这段文字」，不是真的提问，用选中的原文做引用块代替。
  * opts.heading：在开头加一个小标题（插入文档时用，复制时不需要）。
  */
+/* 按钮内一次性反馈：临时换文案 + 换图标，1.6s 后自动复原。
+ *
+ * 为什么不用 flash()：那是写到状态栏 #saveState 上的，
+ * 而 AI 解读面板正好盖住状态栏 —— 点完复制在手机上完全看不到任何变化。
+ * 反馈必须出现在用户视线所在的地方，也就是被点的那个按钮上。 */
+const RAP_CHECK_SVG = '<svg class="ic" width="15" height="15" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+function rapFlashButton(btn, text, ms) {
+  if (!btn || btn._flashTimer) return;
+  const span = btn.querySelector('span');
+  const oldSvg = btn.querySelector('svg');
+  if (!span || !oldSvg) return;
+  const oldSvgHtml = oldSvg.outerHTML;
+  const oldText = span.textContent;
+  span.textContent = text;
+  oldSvg.outerHTML = RAP_CHECK_SVG;
+  btn.classList.add('rap-act-ok');
+  btn._flashTimer = setTimeout(() => {
+    const cur = btn.querySelector('svg');
+    if (cur) cur.outerHTML = oldSvgHtml;
+    span.textContent = oldText;
+    btn.classList.remove('rap-act-ok');
+    btn._flashTimer = 0;
+  }, ms || 1600);
+}
+
 function readAiConversationMd(opts) {
   opts = opts || {};
   if (!readAiMessages.length) return '';
