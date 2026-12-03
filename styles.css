@@ -2094,14 +2094,45 @@ select:focus-visible,
 }
 .rap-ask button:hover { background: var(--accent-soft); }
 .rap-ask button:disabled { opacity: .55; cursor: default; }
-/* 底部两个动作降成文字按钮：它们是次要操作，带边框会把视觉重心从回答上拽走 */
-.rap-foot { display: flex; gap: 4px; padding: 0 13px 10px; }
-.rap-foot button {
-  font-size: 12px; padding: 5px 9px; border-radius: 7px; cursor: pointer;
-  border: 0; background: transparent; color: var(--text-dim);
-  transition: color .15s, background .15s;
+/* 底部两个动作：图标 + 文字，同构（都是圆角描边胶囊）。
+ * 它们都是次要操作 —— 真正的重心在回答上，所以都不用实心按钮；
+ * 「插入文档」会改动正文，比「复制」重一档，靠 accent 色区分主次。
+ * 两边都描边是为了视觉平衡：只给一个描边会像是没做完。 */
+.rap-foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 13px 11px;
 }
-.rap-foot button:hover { color: var(--accent-soft); background: var(--bg-soft); }
+.rap-act {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--divider); background: var(--bg-soft); color: var(--text-dim);
+  transition: color .15s, background .15s, border-color .15s, transform .12s;
+  -webkit-tap-highlight-color: transparent;
+}
+.rap-act .ic {
+  flex: none; opacity: .72;
+  transition: opacity .15s, transform .15s;
+}
+.rap-act:hover {
+  color: var(--accent); border-color: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-soft));
+}
+.rap-act:hover .ic { opacity: 1; transform: translateY(-1px); }
+.rap-act:active { transform: scale(.97); }
+.rap-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 主操作用 accent 色区分。不再 margin-left: auto 推到最右 ——
+ * 推开后中间空出一大片，两个按钮看起来像互不相干的孤立件。并排更紧凑。 */
+.rap-act-primary {
+  color: var(--accent);
+  border-color: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.rap-act-primary .ic { opacity: .9; }
+.rap-act-primary:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
 @media (max-width: 760px) {
   .read-ai-panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 66vh; }
 }
