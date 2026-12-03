@@ -2237,13 +2237,14 @@ select:focus-visible,
  * 所以先把 li > p 的边距清掉，再给 li 之间一个小的固定间距。
  * 用 #rapBody 提特异性压过 .markdown-body 的通用规则。 */
 #rapBody .rap-a ol, #rapBody .rap-a ul { margin: .4em 0; padding-left: 1.35em; }
-/* marked 生成的是 <li><p>…</p>\n</li> —— 那个换行符是一个空白文本节点，
- * 在 list-item 里会撑出一个匿名行框。实测 li 比内部 p 正好高一行（22px），
- * 相邻两项之间因此空出 28px（6px margin + 22px 空行）。
- * 把 li 的行高压成 0 消掉这个空行框，再让子元素恢复正常行高。 */
-#rapBody .rap-a li { margin: 0; line-height: 0; }
-#rapBody .rap-a li + li { margin-top: 6px; }
-#rapBody .rap-a li > * { line-height: 1.72; }
+/* marked 生成的是 <li><p>…</p>\n</li>，那个换行符是一个空白文本节点，
+ * 在 list-item 里会撑出一个匿名行框（li 比内部 p 高出一整行）。
+ *
+ * ⚠️ 不要用 li { line-height: 0 } 去消它 —— 那会把 ::marker（"1." "2."）
+ * 的盒子也压扁，序号和第一行文字直接叠在一起。踩过。
+ * 保留正常行高，只清掉内外边距，让步距回到"一行 + 小间隙"的自然状态。 */
+#rapBody .rap-a li { margin: 0; }
+#rapBody .rap-a li + li { margin-top: 4px; }
 #rapBody .rap-a li > p { margin: 0; }
 #rapBody .rap-a li > p + p { margin-top: .4em; }
 #rapBody .rap-a > *:first-child { margin-top: 0; }
