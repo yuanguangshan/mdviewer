@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.81';
+const APP_VERSION = '5.82';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1203,6 +1203,25 @@ function readAiInit() {
     });
   }
 
+  /* 收起 / 展开：只留标题栏，方便继续读正文。
+     标题栏本身是拖拽手柄，但 readAiInitDrag 里已经用
+     `e.target.closest('button')` 把按钮排除了，所以这里不会误触发拖动。 */
+  const toggleBtn = document.getElementById('rapToggle');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const collapsed = panel.classList.toggle('collapsed');
+      toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggleBtn.setAttribute('aria-label', collapsed ? '展开' : '收起');
+      if (!collapsed) {
+        // 展开后把回答滚到底：收起期间用户可能在读正文，回来时应该看到最新的问答
+        const body = document.getElementById('rapBody');
+        if (body) body.scrollTop = body.scrollHeight;
+      }
+    });
+  }
+
   document.getElementById('rapClose').addEventListener('click', readAiClose);
   document.getElementById('rapCopy').addEventListener('click', () => {
     // 带上下文复制：首问用选中的原文做引用，追问保留「问：」，答案用原始 Markdown
@@ -1399,6 +1418,9 @@ function readAiOpen(text) {
     badge.textContent = cfg.model || 'free';
   }
   panel.hidden = false;
+  panel.classList.remove('collapsed');   // 每次打开都是展开态
+  const toggleBtn = document.getElementById('rapToggle');
+  if (toggleBtn) { toggleBtn.setAttribute('aria-expanded', 'true'); toggleBtn.setAttribute('aria-label', '收起'); }
   readAiApplyPos();          // 恢复上次拖到的位置（没有则保持右下角默认）
   // 首问：让模型直接解读
   readAiAsk('', text);

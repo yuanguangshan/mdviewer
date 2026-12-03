@@ -2198,6 +2198,24 @@ select:focus-visible,
   transition: background .15s, color .15s;
 }
 .rap-x:hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+/* 收起 / 展开：点一下只留标题行，方便继续读正文；再点开继续问。
+   和关闭按钮同尺寸同位置风格，图标用箭头并旋转 180° 表示状态。 */
+.rap-toggle {
+  border: 0; background: transparent; color: var(--text-dim); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%; padding: 0;
+  transition: background .15s, color .15s, transform .22s;
+}
+.rap-toggle:hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+.read-ai-panel.collapsed .rap-toggle { transform: rotate(180deg); }
+/* 收起态：只剩标题栏。用 display:none 而不是 max-height:0，
+   否则输入框和底部按钮会在 0 高度里保留焦点顺序。 */
+.read-ai-panel.collapsed .rap-quote,
+.read-ai-panel.collapsed .rap-body,
+.read-ai-panel.collapsed .rap-ask,
+.read-ai-panel.collapsed .rap-foot { display: none; }
+.read-ai-panel.collapsed .rap-head { border-bottom: 0; }
+.read-ai-panel.collapsed { max-height: none; }
 /* 引用块：左边一条渐变竖条代替硬边 3px 色块，右侧整块淡底。
  * 硬边竖线 + 方角在圆角 20px 的面板里会显得很生硬。 */
 .rap-quote {
