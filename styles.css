@@ -2227,7 +2227,7 @@ select:focus-visible,
   margin: 13px 16px 0; padding: 10px 13px 10px 15px;
   background: color-mix(in srgb, var(--accent) 6%, var(--bg-soft));
   border-radius: 12px;
-  font-size: 12.5px; color: var(--text-dim); line-height: 1.65;
+  font-size: 13px; color: var(--text-dim); line-height: 1.7;
   max-height: 6.6em; overflow: hidden; white-space: pre-wrap; word-break: break-word;
   /* 底部渐隐代替硬切：原来 5.5em 一刀切下去，文字被拦腰截断像渲染出错 */
   -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
@@ -2291,7 +2291,9 @@ select:focus-visible,
   flex: 1; min-width: 0; padding: 9px 15px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   background: color-mix(in srgb, var(--text) 5%, transparent);
-  color: var(--text); font-size: 13px;
+  /* 16px 不只是为了好读：iOS Safari 对 font-size < 16px 的输入框会在聚焦时
+     自动放大整个页面，这是多年的老行为。 */
+  color: var(--text); font-size: 16px;
   transition: border-color .15s, background .15s;
 }
 .rap-ask input::placeholder { color: color-mix(in srgb, var(--text-dim) 80%, transparent); }
@@ -2361,15 +2363,28 @@ select:focus-visible,
    于是深色 app 主题 + github 预览主题时就是黑字压深底，整段回答看不见。
    「预览主题」本来就是给 #preview 那块画布配的，不该管面板。 */
 .read-ai-panel { color: var(--text); }
-.read-ai-panel .markdown-body { font-size: 13.5px; line-height: 1.65; color: var(--text); }
+/* 面板正文主字号：13.5px 在手机上读中文太挤（这个值是给桌面 460px 面板定的）。
+   15px / 行高 1.75 是中文移动端的舒适区间；行距也放宽，密排会让眼睛累。 */
+.read-ai-panel .markdown-body { font-size: 15px; line-height: 1.75; color: var(--text); }
 .read-ai-panel .markdown-body a { color: var(--accent-soft); }
+/* 粗体换色：AI 回答里 **第一步** / **不确定的地方** 这类标记很密，
+   只加粗在同色下不够跳，扫读时容易漏。
+   颜色用 accent 和正文色按 68:32 混合 —— 深色主题下向浅偏（变亮），
+   亮色主题下向深偏（变深），一套值两个主题都够对比度；
+   直接用 --accent 不行：它在两个主题里都是 #4f46e5，
+   压在深色面板 #1e222b 上只有 3.5:1。 */
+.read-ai-panel .markdown-body strong,
+.read-ai-panel .markdown-body b {
+  color: color-mix(in srgb, var(--accent) 68%, var(--text));
+  font-weight: 600;
+}
 .read-ai-panel .markdown-body > :first-child { margin-top: 0; }
 .read-ai-panel .markdown-body > :last-child { margin-bottom: 0; }
 .read-ai-panel .markdown-body h1,
 .read-ai-panel .markdown-body h2,
-.read-ai-panel .markdown-body h3 { font-size: 14.5px; margin: 10px 0 4px; }
-.read-ai-panel .markdown-body pre { padding: 8px 10px; font-size: 12px; }
-.read-ai-panel .markdown-body table { font-size: 12.5px; }
+.read-ai-panel .markdown-body h3 { font-size: 16px; margin: 12px 0 5px; }
+.read-ai-panel .markdown-body pre { padding: 9px 11px; font-size: 13px; line-height: 1.6; }
+.read-ai-panel .markdown-body table { font-size: 13.5px; }
 .read-ai-panel .markdown-body p { margin: 6px 0; }
 
 /* 流式阶段是纯文本（要保留换行），渲染成 markdown 后必须切回 normal，
