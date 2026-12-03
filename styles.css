@@ -2159,35 +2159,67 @@ select:focus-visible,
 }
 .read-ai-panel {
   position: fixed; z-index: 71; right: 14px; bottom: 14px;
-  width: min(460px, calc(100vw - 28px)); max-height: 72vh;
+  width: min(460px, calc(100vw - 24px)); max-height: 72vh;
   display: flex; flex-direction: column;
-  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
-  box-shadow: 0 24px 60px -16px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.2);
+  background: var(--bg-elev);
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 20px;
+  /* 三层阴影：一层大扩散做浮起感，一层近距做边缘，一层极淡的 accent 光晕
+     让面板和页面产生一点色温关系，而不是一块死板的深色 */
+  box-shadow:
+    0 28px 70px -20px rgba(0, 0, 0, .62),
+    0 4px 14px rgba(0, 0, 0, .22),
+    0 0 0 1px rgba(255, 255, 255, .03) inset;
   overflow: hidden;
 }
 .read-ai-panel[hidden] { display: none; }
 .rap-head {
-  display: flex; align-items: center; gap: 7px; padding: 10px 13px;
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%);
+  display: flex; align-items: center; gap: 8px; padding: 13px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 78%);
 }
 .rap-head .ic { color: var(--accent-soft); flex: 0 0 auto; }
 /* 标题栏当拖动手柄：光标提示可拖，拖动时禁止选中文字、禁止触发页面滚动 */
 .rap-head.rap-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rap-head.rap-drag.dragging { cursor: grabbing; }
 .rap-title { font-size: 13.5px; font-weight: 700; letter-spacing: .2px; }
-.rap-model { font: 11px/1 var(--mono); color: var(--text-dim); margin-left: auto; }
-.rap-x { border: 0; background: transparent; color: var(--text-dim); font-size: 14px; cursor: pointer; padding: 2px 4px; }
+/* 模型名做成小胶囊，比一行裸灰字有分量；它不是重点，所以用描边不用实底 */
+.rap-model {
+  font: 10.5px/1 var(--mono); color: var(--text-dim);
+  margin-left: auto; padding: 4px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  letter-spacing: .04em;
+}
+.rap-x {
+  border: 0; background: transparent; color: var(--text-dim); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%; padding: 0;
+  transition: background .15s, color .15s;
+}
+.rap-x:hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+/* 引用块：左边一条渐变竖条代替硬边 3px 色块，右侧整块淡底。
+ * 硬边竖线 + 方角在圆角 20px 的面板里会显得很生硬。 */
 .rap-quote {
-  margin: 11px 13px 0; padding: 9px 11px; border-left: 3px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg-soft));
-  border-radius: 0 8px 8px 0;
-  font-size: 12.5px; color: var(--text-dim); line-height: 1.6;
-  max-height: 5.5em; overflow: hidden; white-space: pre-wrap; word-break: break-word;
+  position: relative;
+  margin: 13px 16px 0; padding: 10px 13px 10px 15px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--bg-soft));
+  border-radius: 12px;
+  font-size: 12.5px; color: var(--text-dim); line-height: 1.65;
+  max-height: 6.6em; overflow: hidden; white-space: pre-wrap; word-break: break-word;
+  /* 底部渐隐代替硬切：原来 5.5em 一刀切下去，文字被拦腰截断像渲染出错 */
+  -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+.rap-quote::before {
+  content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
 }
 .rap-body {
-  flex: 1; min-height: 60px; overflow: auto; padding: 10px 12px;
-  font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+  flex: 1; min-height: 60px; overflow: auto; padding: 13px 16px;
+  font-size: 14px; line-height: 1.72; white-space: pre-wrap; word-break: break-word;
+  overscroll-behavior: contain;
 }
 /* 问答气泡化：原来问题和回答都是一段纯文本，只有前缀「我：」区分，读着很糊。
    问题右对齐成淡主题色气泡，回答左对齐、底部一条虚线分隔。 */
@@ -2199,31 +2231,64 @@ select:focus-visible,
   color: var(--text);
   border-radius: 13px 13px 4px 13px;
 }
+/* 面板里的列表间距收紧。
+ * 关键：marked 生成的列表项是 <li><p>…</p></li>，那层 <p> 有自己的 margin，
+ * 实测 li 自身 mt/mb 只有 2px，但相邻 li 之间空出 30px —— 26px 全来自内层 <p>。
+ * 所以先把 li > p 的边距清掉，再给 li 之间一个小的固定间距。
+ * 用 #rapBody 提特异性压过 .markdown-body 的通用规则。 */
+#rapBody .rap-a ol, #rapBody .rap-a ul { margin: .4em 0; padding-left: 1.35em; }
+/* marked 生成的是 <li><p>…</p>\n</li> —— 那个换行符是一个空白文本节点，
+ * 在 list-item 里会撑出一个匿名行框。实测 li 比内部 p 正好高一行（22px），
+ * 相邻两项之间因此空出 28px（6px margin + 22px 空行）。
+ * 把 li 的行高压成 0 消掉这个空行框，再让子元素恢复正常行高。 */
+#rapBody .rap-a li { margin: 0; line-height: 0; }
+#rapBody .rap-a li + li { margin-top: 6px; }
+#rapBody .rap-a li > * { line-height: 1.72; }
+#rapBody .rap-a li > p { margin: 0; }
+#rapBody .rap-a li > p + p { margin-top: .4em; }
+#rapBody .rap-a > *:first-child { margin-top: 0; }
+#rapBody .rap-a > *:last-child { margin-bottom: 0; }
 .rap-body .rap-a { margin-bottom: 4px; padding-bottom: 10px; }
 .rap-body .rap-a + .rap-q { margin-top: 14px; }
 .rap-body .rap-a:not(:last-child) {
   border-bottom: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
 }
-.rap-ask { display: flex; gap: 7px; padding: 9px 13px; border-top: 1px solid var(--border); }
+.rap-ask {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px 11px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+}
 .rap-ask input {
-  flex: 1; min-width: 0; padding: 8px 14px; border-radius: 999px;
-  border: 1px solid transparent; background: var(--bg-soft); color: var(--text); font-size: 13px;
+  flex: 1; min-width: 0; padding: 9px 15px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  color: var(--text); font-size: 13px;
   transition: border-color .15s, background .15s;
 }
-.rap-ask input:focus { outline: none; border-color: var(--accent); background: var(--code-bg); }
-.rap-ask button {
-  padding: 8px 16px; border-radius: 999px; border: 0; cursor: pointer;
-  background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
+.rap-ask input::placeholder { color: color-mix(in srgb, var(--text-dim) 80%, transparent); }
+.rap-ask input:focus {
+  outline: none; border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-.rap-ask button:hover { background: var(--accent-soft); }
-.rap-ask button:disabled { opacity: .55; cursor: default; }
+/* 发送做成圆形图标按钮：原来输入框和按钮都是 999px 胶囊，并排像两根并排的胶囊，
+ * 挤且没有主次。圆形 + 箭头是这类"划词问答"面板的通用语言。 */
+.rap-ask button {
+  flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 38%, transparent);
+  transition: transform .12s, background .15s, box-shadow .15s;
+}
+.rap-ask button .ic { width: 18px; height: 18px; }
+.rap-ask button:hover { background: var(--accent-soft); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.rap-ask button:active { transform: scale(.94); }
+.rap-ask button:disabled { opacity: .4; cursor: default; box-shadow: none; }
 /* 底部两个动作：图标 + 文字，同构（都是圆角描边胶囊）。
  * 它们都是次要操作 —— 真正的重心在回答上，所以都不用实心按钮；
  * 「插入文档」会改动正文，比「复制」重一档，靠 accent 色区分主次。
  * 两边都描边是为了视觉平衡：只给一个描边会像是没做完。 */
 .rap-foot {
   display: flex; align-items: center; gap: 8px;
-  padding: 0 13px 11px;
+  padding: 0 16px 14px;
 }
 .rap-act {
   display: inline-flex; align-items: center; gap: 6px;
@@ -2248,7 +2313,7 @@ select:focus-visible,
  * 比「复制」更需要谨慎，用 accent 高亮引导用户去点反而是误导 ——
  * accent 在这个界面里代表"推荐操作"。靠图标和文案区分就够了。 */
 @media (max-width: 760px) {
-  .read-ai-panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-height: 66vh; }
+  .read-ai-panel { right: 10px; left: 10px; bottom: 10px; width: auto; max-height: 68vh; border-radius: 18px; }
 }
 
 /* AI 解读面板里的 markdown：整体缩小一号，避免抢主体预览的视觉层级 */
