@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.89';
+const APP_VERSION = '5.90';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1243,6 +1243,21 @@ function readAiInit() {
     });
   }
 
+  /* 引用块展开 / 折叠：只在真的溢出（带 is-clipped）时才响应，
+     短引用点它没有任何反应也不会误导。 */
+  const quoteToggle = document.getElementById('rapQuote');
+  if (quoteToggle) {
+    const toggleQuote = () => {
+      if (!quoteToggle.classList.contains('is-clipped')) return;
+      const expanded = quoteToggle.classList.toggle('expanded');
+      quoteToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    };
+    quoteToggle.addEventListener('click', toggleQuote);
+    quoteToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleQuote(); }
+    });
+  }
+
   document.getElementById('rapClose').addEventListener('click', readAiClose);
   document.getElementById('rapCopy').addEventListener('click', () => {
     // 带上下文复制：首问用选中的原文做引用，追问保留「问：」，答案用原始 Markdown
@@ -1423,7 +1438,27 @@ function readAiOpen(text) {
   readAiSeq++;
   readAiMessages = [];
   readAiStreaming = false;
-  document.getElementById('rapQuote').textContent = text.length > 240 ? text.slice(0, 240) + '…' : text;
+  /* 引用块写完整原文，不再截到 240 字 —— 超长交给 CSS 的 max-height 控制，
+     点击可以展开看全。判断是否真的溢出要等布局完成，所以放 rAF 里量。 */
+  const quoteEl = document.getElementById('rapQuote');
+  quoteEl.textContent = text;
+  quoteEl.classList.remove('expanded');
+  quoteEl.classList.remove('is-clipped');
+  requestAnimationFrame(() => {
+    const clipped = quoteEl.scrollHeight > quoteEl.clientHeight + 2;
+    quoteEl.classList.toggle('is-clipped', clipped);
+    if (clipped) {
+      quoteEl.setAttribute('title', '点击展开 / 折叠原文');
+      quoteEl.setAttribute('role', 'button');
+      quoteEl.setAttribute('tabindex', '0');
+      quoteEl.setAttribute('aria-expanded', 'false');
+    } else {
+      quoteEl.removeAttribute('title');
+      quoteEl.removeAttribute('role');
+      quoteEl.removeAttribute('tabindex');
+      quoteEl.removeAttribute('aria-expanded');
+    }
+  });
   document.getElementById('rapBody').innerHTML = '';
   document.getElementById('rapInput').value = '';
   const badge = document.getElementById('rapModel');
