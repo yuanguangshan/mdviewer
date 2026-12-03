@@ -649,38 +649,39 @@ body.no-preview .splitter, body.no-editor .splitter { display: none; }
 .markdown-body .hljs-strong { font-weight: 700; }
 
 /* 空状态欢迎卡片 */
-.welcome-card {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 320px; text-align: center; padding: 24px; color: var(--text-dim);
+.welcome-card { text-align: center; max-width: 360px; margin: 0 auto; }
+/* 圆角方底徽标：给空白页一个明确的视觉焦点。
+ * 之前是一个 56px 的描边图标，太细、和正文一个重量级，撑不起"欢迎页"。 */
+#preview .wc-badge {
+  width: 64px; height: 64px; border-radius: 20px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
 }
-/* 空状态的大图标：原来放的是 emoji，字号就是尺寸；换成 SVG 后要用 width/height 定尺寸，
-   否则会退回 .ic 的 18px，在 56px 的留白里显得特别小。 */
-.welcome-emoji { margin-bottom: 12px; display: flex; justify-content: center; }
-/* 图标改成内联 SVG 后用 currentColor 描边，颜色得在这里给 ——
-   以前走雪碧图时由 symbol 自带的 stroke 决定。 */
-.welcome-emoji .ic {
-  width: 56px; height: 56px;
-  color: var(--accent); opacity: .55;
-}
+#preview .wc-badge .ic { width: 32px; height: 32px; opacity: 1; }
 /* welcome-card 是 #preview 的内容。文字颜色必须跟随【预览主题】，不是 app 主题：
  * github 等预览主题会给 .markdown-body 一个浅色底（白）和深色字（#1f2328）。
  * 用 var(--text) 的话，暗色 app 主题下得到的是浅色字 —— 白底浅字，几乎看不见。
  * 所以这里直接 inherit（继承 #preview 的颜色），再加一级特异性盖过 .markdown-body h2。 */
 #preview .welcome-card { color: inherit; }
 #preview .welcome-card h2 {
-  margin: 0 0 8px; font-weight: 600; color: inherit;
-  border: 0; padding: 0; font-size: 1.5em; line-height: 1.3;
+  margin: 0 0 9px; font-weight: 700; color: inherit;
+  border: 0; padding: 0; font-size: 1.62em; line-height: 1.3; letter-spacing: -.01em;
 }
-.welcome-sub { margin: 0 0 4px; font-size: 14px; color: inherit; opacity: .62; }
-.welcome-note { margin: 0; font-size: 13px; }
-/* 三个要点：图标 + 文字，横排居中；窄屏自动换行不断字 */
+.welcome-sub { margin: 0; font-size: 14.5px; color: inherit; opacity: .66; }
+/* 三个要点做成独立胶囊：平铺成一行散字时既不成形也不显眼 */
 .welcome-feats {
-  list-style: none; margin: 14px 0 0; padding: 0;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px;
+  list-style: none; margin: 18px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
 }
-.welcome-feats li {
+#preview .welcome-feats li {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 13px; color: inherit; opacity: .62; white-space: nowrap;
+  font-size: 12.5px; white-space: nowrap;
+  padding: 6px 12px; border-radius: 999px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .welcome-feats .ic {
   width: 15px; height: 15px; flex: none;
