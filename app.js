@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.82';
+const APP_VERSION = '5.83';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1139,6 +1139,10 @@ function renderMdInto(container, md) {
 //   · 面板里保留原文摘录 + 多轮追问（messages 数组自己拼），比一次性回答有用；
 //   · 全程复用 streamAiApi，所以模型/Key/超时保护都跟现有 AI 功能一致。
 const READ_AI_MAX_CHARS = 3000;   // 选中超长时截断，避免把整章塞进去烧 token
+/* 「发博客」只在选中够长时才出现。
+ * 一句话、一个段落不值得发成一篇文章，两个按钮一直并排反而干扰主操作（AI 解读）。
+ * 1000 字大致是一篇短文的下限；判断用完整选区长度，不受 READ_AI_MAX_CHARS 截断影响。 */
+const BLOG_MIN_CHARS = 1000;
 let readAiSelection = '';
 /* 完整的选中文字（不截断），给「发博客」用。
  * readAiSelection 会被 READ_AI_MAX_CHARS（3000）截断，那是为了省 token ——
@@ -1149,6 +1153,19 @@ let readAiMessages = [];          // [{role:'user'|'assistant', content}]
 let readAiStreaming = false;
 let readAiAbort = null;
 let readAiTimer = 0;
+
+/* 按选中长度决定「发博客」是否出现。
+ * 编辑模式（格式刷）和预览模式（浮动操作条）都走这一个判断，避免两处规则不一致。 */
+function syncBlogEntryVisibility(len) {
+  const show = len >= BLOG_MIN_CHARS;
+  // 预览模式的浮动条
+  const floatBtn = document.getElementById('selBlogBtn');
+  if (floatBtn) floatBtn.hidden = !show;
+  // 编辑模式的格式刷：按钮是静态渲染的，这里只切 display
+  const fbBtn = document.querySelector('#fbButtons button[data-tool="selBlog"]');
+  if (fbBtn) fbBtn.style.display = show ? '' : 'none';
+  return show;
+}
 
 function readAiInit() {
   const btn = document.getElementById('readAiBtn');
@@ -1199,6 +1216,10 @@ function readAiInit() {
       const text = readAiSelectionFull || readAiSelection;
       act.hidden = true;
       if (!text) return;
+      if (text.length < BLOG_MIN_CHARS) {
+        flash('内容太短：要 ' + BLOG_MIN_CHARS + ' 字以上才能发成文章');
+        return;
+      }
       publishToBlog(text);
     });
   }
@@ -1263,6 +1284,7 @@ function readAiOnSelectionChange() {
   if (text.length < 2) { hide(); return; }
   readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
   readAiSelectionFull = text;
+  syncBlogEntryVisibility(text.length);   // 先定显隐，后面量的宽度才对
   // 操作条浮在选区下方（系统菜单固定占着上方，见下方说明）
   try {
     const r = sel.getRangeAt(0).getBoundingClientRect();
@@ -5305,6 +5327,7 @@ function showFormatBrush() {
   const s = editor.selectionStart, e = editor.selectionEnd;
   if (s === e) { hideFormatBrush(); return; }   // 无选区则隐藏
   fmtSel = { start: s, end: e };
+  syncBlogEntryVisibility(e - s);      // 不够 1000 字就只留「AI 解读」
   positionToolbar(formatBrush, s, e);
 }
 function hideFormatBrush() { if (formatBrush) formatBrush.hidden = true; }
@@ -5353,7 +5376,14 @@ if (formatBrush) {
       if (!text) { flash('先选中一段文字'); return; }
       // 解读要截断（省 token），发博客不截断（那是正文，截了就是丢内容）
       if (tool === 'selReadAi') readAiOpen(text.slice(0, READ_AI_MAX_CHARS));
-      else publishToBlog(text);
+      else if (tool === 'selBlog') {
+        // 双保险：正常情况下按钮根本不会显示，这里只防显隐状态滞后
+        if (text.length < BLOG_MIN_CHARS) {
+          flash('内容太短：要 ' + BLOG_MIN_CHARS + ' 字以上才能发成文章');
+          return;
+        }
+        publishToBlog(text);
+      }
     }
     else if (kind === 'ai') { if (AI_ACTIONS && AI_ACTIONS[tool]) AI_ACTIONS[tool](); }
     else if (kind === 'format') { if (FORMAT_ACTIONS && FORMAT_ACTIONS[tool]) FORMAT_ACTIONS[tool](); }
