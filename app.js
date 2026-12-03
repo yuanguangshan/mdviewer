@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.59';
+const APP_VERSION = '5.60';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1117,6 +1117,11 @@ function renderMdInto(container, md) {
 //   · 全程复用 streamAiApi，所以模型/Key/超时保护都跟现有 AI 功能一致。
 const READ_AI_MAX_CHARS = 3000;   // 选中超长时截断，避免把整章塞进去烧 token
 let readAiSelection = '';
+/* 完整的选中文字（不截断），给「发博客」用。
+ * readAiSelection 会被 READ_AI_MAX_CHARS（3000）截断，那是为了省 token ——
+ * 对「解读这段话」合理，但对「把这段发成文章」就是数据损失：
+ * 长章节发出去只剩开头 3000 字，而且是静默截断，没有任何提示。 */
+let readAiSelectionFull = '';
 let readAiMessages = [];          // [{role:'user'|'assistant', content}]
 let readAiStreaming = false;
 let readAiAbort = null;
@@ -1168,7 +1173,7 @@ function readAiInit() {
     blogBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const text = readAiSelection;
+      const text = readAiSelectionFull || readAiSelection;
       act.hidden = true;
       if (!text) return;
       publishToBlog(text);
@@ -1215,6 +1220,7 @@ function readAiOnSelectionChange() {
   const text = String(sel.toString() || '').trim();
   if (text.length < 2) { hide(); return; }
   readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
+  readAiSelectionFull = text;
   // 操作条浮在选区下方（系统菜单固定占着上方，见下方说明）
   try {
     const r = sel.getRangeAt(0).getBoundingClientRect();
@@ -5300,8 +5306,9 @@ if (formatBrush) {
       const b = fmtSel ? fmtSel.end : editor.selectionEnd;
       const text = String(editor.value.slice(a, b) || '').trim();
       if (!text) { flash('先选中一段文字'); return; }
+      // 解读要截断（省 token），发博客不截断（那是正文，截了就是丢内容）
       if (tool === 'selReadAi') readAiOpen(text.slice(0, READ_AI_MAX_CHARS));
-      else publishToBlog(text.slice(0, READ_AI_MAX_CHARS));
+      else publishToBlog(text);
     }
     else if (kind === 'ai') { if (AI_ACTIONS && AI_ACTIONS[tool]) AI_ACTIONS[tool](); }
     else if (kind === 'format') { if (FORMAT_ACTIONS && FORMAT_ACTIONS[tool]) FORMAT_ACTIONS[tool](); }
