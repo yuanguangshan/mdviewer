@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.55';
+const APP_VERSION = '5.56';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -242,8 +242,15 @@ if (window.DOMPurify) {
     if (node.tagName === 'IMG' && node.hasAttribute('data-libimg')) {
       node.setAttribute('src', IMG_PLACEHOLDER);
     }
-    // === 以下仅对「外部网址」内容生效（remoteOrigin 非空），自家文档不受影响 ===
-    if (!remoteOrigin) return;
+    /* 以下对「不可信内容」生效：外部网址（remoteOrigin 非空，只读）
+     * 和别人的协作文档（?share_r2=，可编辑但不可信，docTrust === 'untrusted'）。
+     *
+     * 以前这里用的是 if (!remoteOrigin) return; —— 于是 ?share_r2= 整块跳过：
+     * 真实的 <img src="https://…"> 被直接赋进 innerHTML，浏览器在赋值那一刻就可能
+     * 已经发出请求（打 IP / 探内网），而且外链的 noopener 和行内 style 的 url()
+     * 剥离也一起被跳过了。改判 isUntrusted() 后两类内容享受同级保护；
+     * 自家文档（docTrust 默认、remoteOrigin 为空）仍然完全不受影响。 */
+    if (!isUntrusted()) return;
     if (node.tagName === 'A') {
       // 外链一律新窗口 + 断掉 opener：防钓鱼链接把当前页替换掉、也防反向 tabnabbing
       node.setAttribute('target', '_blank');
@@ -3903,9 +3910,17 @@ function replaceRange(s, e, text, opts) {
   s = Math.max(0, Math.min(s, editor.value.length));
   e = Math.max(s, Math.min(e, editor.value.length));
   editor.focus();
-  try { editor.setSelectionRange(s, e); } catch (_) {}
   let ok = false;
-  try { ok = document.execCommand('insertText', false, text); } catch (_) { ok = false; }
+  /* 只有焦点真的落回编辑器、且编辑器可见，才走 execCommand。
+   * 纯预览模式（.editor-pane 是 display:none）里隐藏的 textarea 拿不到焦点，
+   * 此时 execCommand 要么返回 false、要么把文字写进别处的输入框 —— 两种都不该发生。
+   * 实测（Chromium）：编辑模式 focus() 后 activeElement === editor 且 execCommand 成功；
+   * 预览模式 focus() 后 activeElement 是 BODY，编辑器 offsetParent 为 null。
+   * 两个条件都满足才尝试，否则直接走 setRangeText 兜底（选区由参数给出，不需要预先设置）。 */
+  if (document.activeElement === editor && editor.offsetParent !== null) {
+    try { editor.setSelectionRange(s, e); } catch (_) {}
+    try { ok = document.execCommand('insertText', false, text); } catch (_) { ok = false; }
+  }
   if (!ok) {
     // 兜底：没有原生撤销栈，就自己存一份快照
     pushUndo(opts.label || '编辑');
@@ -4366,6 +4381,7 @@ function aiRunStream({ label, systemPrompt, promptText, onApply, onComplete, cha
   }
   title.textContent = label;
   body.innerHTML = '';
+  caret.style.display = '';      // 上一轮可能被「■ 停止」隐藏，新生成要恢复
   body.appendChild(caret);
   panel.hidden = false;
   updateAiModelBadge(); // 生成界面标题旁实时显示当前模型
@@ -5082,6 +5098,14 @@ if (aiStreamPanelEl) {
     // 晚一步设就来不及了。
     aiStreamUserStopped = true;
     if (aiStreamAbort) { try { aiStreamAbort.abort(); } catch (_) {} aiStreamAbort = null; }
+    /* 视觉反馈：不处理的话，光标还在闪、标题还写着「AI 续写 第X章」，
+     * 第一眼分不出是「正在等 token」还是「已经停下来了」。 */
+    const stopTitle = document.getElementById('aspTitle');
+    if (stopTitle && stopTitle.textContent.indexOf('（已停止）') === -1) {
+      stopTitle.textContent += '（已停止）';
+    }
+    const stopCaret = document.getElementById('aspCaret');
+    if (stopCaret) stopCaret.style.display = 'none';
     // 停止后保留已生成内容，应用按钮仍可用；自动续写保持武装（应用该章后仍会继续）
   });
   // 全自动倒计时条：⏩ 立即继续（跳过等待）/ ⏹ 停止（结束全自动）
