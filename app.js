@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.53';
+const APP_VERSION = '5.54';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -4258,6 +4258,12 @@ async function streamAiApi(promptText, systemPrompt, onToken, opts) {
 let aiStreamAbort = null;   // 当前流式请求的 AbortController
 let aiStreamApply = null;   // 完成后的"应用"回调
 let aiStreamFull = '';      // 已生成全文
+/* 用户点了 ■ 停止。
+ * streamAiApi 在 AbortError 时会 return full（已生成的部分），只要吐过一个字就是
+ * truthy —— 而 aiRunStream 的 then 里是 if (r) onComplete()。所以以前手动停止也
+ * 会被当成"正常完成"：全自动模式下会立刻把半截章节应用进正文，再倒计时写下一章，
+ * 与「停下来看看、由用户决定」的本意正好相反。 */
+let aiStreamUserStopped = false;
 let aiAutoWrite = false;    // 「🔁 自动续写」开关：开启后每章应用即自动续写下一章，面板常显
 let aiFullAuto = false;     // 「⏩ 全自动写作」开关：生成完成自动应用本章 + 暂停 N 秒 + 自动续写下一章
 function setAutoWrite(on) { aiAutoWrite = !!on; const cb = document.getElementById('aspAuto'); if (cb) cb.checked = aiAutoWrite; }
@@ -4318,14 +4324,25 @@ function afterApply() {
 }
 
 // 打开浮层并发起流式请求；文本实时追加到面板，点"应用"时调用 onApply(full)；生成成功完成时调用 onComplete()
-function aiRunStream({ label, systemPrompt, promptText, onApply, onComplete }) {
+function aiRunStream({ label, systemPrompt, promptText, onApply, onComplete, chatSalt }) {
+  /* 每次生成用独立的 chatSalt，默认按时间+随机派生。
+   *
+   * 背景：weclaw 网关（wx.want.biz / aiproxy.want.biz）用 X-Chat-Id 维持上游会话，
+   * 同一个 id 等于同一条长对话。以前这里不传 salt，于是同一篇文档下所有走
+   * aiRunStream 的操作（写第 1 章、第 5 章、润色、摘要、脑图…）共用
+   * X-Chat-Id: mdv-<当前文档 hash>，上游会话会一直累积，越写越臃肿、还会串指令。
+   *
+   * 而写书这条链路本来就在本地精细拼好了「全书大纲 + 本章要点 + 上一章结尾」，
+   * 根本不需要代理再隐式叠历史；润色/摘要这些也全是单轮任务。
+   * 所以默认每轮独立，需要共享上下文时再显式传 chatSalt。 */
+  const optsChatSalt = chatSalt || ('run-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
   const panel = document.getElementById('aiStreamPanel');
   const body = document.getElementById('aspBody');
   const caret = document.getElementById('aspCaret');
   const title = document.getElementById('aspTitle');
   const applyBtn = document.getElementById('aspApply');
   if (!panel || !body || !caret) { // 无浮层兜底：直接非流式替换
-    streamAiApi(promptText, systemPrompt, null).then((r) => { if (r && onApply) onApply(r); });
+    streamAiApi(promptText, systemPrompt, null, { chatSalt: optsChatSalt }).then((r) => { if (r && onApply) onApply(r); });
     return;
   }
   title.textContent = label;
@@ -4337,16 +4354,23 @@ function aiRunStream({ label, systemPrompt, promptText, onApply, onComplete }) {
   applyBtn.disabled = false;
   aiStreamAbort = new AbortController();
   aiStreamFull = '';
+  aiStreamUserStopped = false;
   aiStreamApply = onApply;
   const ctrl = aiStreamAbort;
   streamAiApi(promptText, systemPrompt, (delta, acc) => {
     aiStreamFull = acc;
     body.insertBefore(document.createTextNode(delta), caret);
     body.scrollTop = body.scrollHeight;
-  }, { signal: ctrl.signal, quiet: true }).then((r) => {
+  }, { signal: ctrl.signal, quiet: true, chatSalt: optsChatSalt }).then((r) => {
+    const stopped = aiStreamUserStopped;
     if (r) {
       aiStreamFull = r;
-      if (typeof onComplete === 'function') { try { onComplete(); } catch (_) {} }
+      /* 手动停止（■）不触发 onComplete。
+       * 全自动写作的 onComplete 会「自动应用本章 + 倒计时续写下一章」，
+       * 用户按停止就是想先看看、由自己决定要不要应用这个半成品。 */
+      if (!stopped && typeof onComplete === 'function') { try { onComplete(); } catch (_) {} }
+    } else if (stopped) {
+      // 一个字都没吐就停了：保留面板，让用户看到「已停止」而不是一闪而过
     } else { panel.hidden = true; aiStreamApply = null; } // 出错
   });
 }
@@ -5031,6 +5055,9 @@ if (aiStreamPanelEl) {
     aiStreamPanelEl.hidden = true;
   });
   document.getElementById('aspStop').addEventListener('click', () => {
+    // 先置标志再 abort：abort() 会同步触发 streamAiApi 的 catch / then 链，
+    // 晚一步设就来不及了。
+    aiStreamUserStopped = true;
     if (aiStreamAbort) { try { aiStreamAbort.abort(); } catch (_) {} aiStreamAbort = null; }
     // 停止后保留已生成内容，应用按钮仍可用；自动续写保持武装（应用该章后仍会继续）
   });
