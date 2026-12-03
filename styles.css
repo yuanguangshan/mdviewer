@@ -2011,19 +2011,29 @@ select:focus-visible,
   border:1px solid var(--border); background:var(--bg-elev); color:var(--text); }
 
 /* === 预览区划词 AI === */
-.read-ai-btn {
-  position: fixed; z-index: 70; padding: 6px 11px; border-radius: 8px;
+.sel-actions {
+  position: fixed; z-index: 70;
+  display: flex; align-items: center; gap: 6px;
+  /* 整个操作条一起定位，由 JS 写 left/top；子按钮不再各自 fixed */
+}
+.sel-actions[hidden] { display: none; }
+.sel-act {
+  padding: 6px 11px; border-radius: 8px;
   border: 1px solid var(--accent-soft); background: var(--accent); color: #fff;
   font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.28);
   white-space: nowrap;
   /* 最小宽度兜底：这个按钮出现过「只剩一条竖线」—— 位置算对了、但宽度塌了，
      表现为屏幕上一条 1~2px 的蓝线。不管根因是内容没渲染还是布局被挤，
-     给个下限至少让它还是个能点的按钮。96 和 JS 里定位用的估算宽度保持一致。 */
-  min-width: 96px; box-sizing: border-box;
+     给个下限至少让它还是个能点的按钮。 */
+  min-width: 84px; box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.read-ai-btn[hidden] { display: none; }
-.read-ai-btn:active { transform: translateY(1px); }
+.sel-act:active { transform: translateY(1px); }
+/* 发博客用中性色，和「AI 解读」区分开，避免点错（发出去就上公网了） */
+.sel-act-blog {
+  background: var(--bg-soft); color: var(--text);
+  border-color: var(--divider);
+}
 .read-ai-panel {
   position: fixed; z-index: 71; right: 14px; bottom: 14px;
   width: min(460px, calc(100vw - 28px)); max-height: 72vh;

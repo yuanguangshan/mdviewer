@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.50';
+const APP_VERSION = '5.51';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1118,25 +1118,37 @@ let readAiTimer = 0;
 function readAiInit() {
   const btn = document.getElementById('readAiBtn');
   const panel = document.getElementById('readAiPanel');
-  if (!btn || !panel) return;
+  const act = document.getElementById('selActions');
+  const blogBtn = document.getElementById('selBlogBtn');
+  if (!btn || !panel || !act) return;
 
-  // 选区变化：决定是否显示浮动按钮
-  document.addEventListener('selectionchange', () => {
+  // 选区变化：决定是否显示浮动操作条
+  const scheduleCheck = () => {
     clearTimeout(readAiTimer);
     readAiTimer = setTimeout(readAiOnSelectionChange, 180);
+  };
+  document.addEventListener('selectionchange', scheduleCheck);
+  /* textarea 内部的选区变化不会触发 document 的 selectionchange
+   * （规范里 selectionchange 只覆盖文档选区，不覆盖表单控件的内部选区），
+   * 必须单独监听编辑区。三种场景都要：
+   *   select   —— 拖选 / 双击选词 / 全选
+   *   keyup    —— 用 Shift+方向键扩选
+   *   touchend —— 手机上长按选择（iOS/Android 都走这个） */
+  ['select', 'keyup', 'touchend'].forEach((ev) => {
+    editor.addEventListener(ev, scheduleCheck, { passive: true });
   });
   // 点空白/滚动时收起按钮（面板不受影响）
   document.addEventListener('mousedown', (e) => {
-    if (e.target === btn || panel.contains(e.target)) return;
+    if (act.contains(e.target) || panel.contains(e.target)) return;
     if (!panel.hidden) return;      // 面板开着时不收按钮逻辑
-    btn.hidden = true;
+    act.hidden = true;
   }, true);
   /* 一滚就收起。原因不是"滚动时按钮碍事"，而是定位会算错：
      selectionchange 有 180ms debounce，用户在这段时间里一滚（惯性滚动很常见），
      回调执行时选区已经滑出视口，getBoundingClientRect 拿到的是视口外的坐标，
      按钮就被摆到屏幕边缘——只剩一条竖线。滚动收起是最直接的解法，
      反正滚动之后用户也不打算点它了。capture 是为了同时覆盖 #preview 内部滚动。 */
-  const hideOnScroll = () => { if (!btn.hidden) btn.hidden = true; };
+  const hideOnScroll = () => { if (!act.hidden) act.hidden = true; };
   // capture:true 就能覆盖 #preview 内部滚动，不需要单独绑它（那行引用了未定义的
   // previewScroller，导致整个 readAiInit 抛错、按钮永远出不来）。
   window.addEventListener('scroll', hideOnScroll, { capture: true, passive: true });
@@ -1145,10 +1157,23 @@ function readAiInit() {
     e.preventDefault();
     e.stopPropagation();
     const text = readAiSelection;
-    btn.hidden = true;
+    act.hidden = true;
     if (!text) return;
     readAiOpen(text);
   });
+
+  /* 发博客：把选中的这一段当整篇文章发出去。
+   * 选中文字里若没有 frontmatter / # 标题，publishToBlog 会让 AI 拟一个标题。 */
+  if (blogBtn) {
+    blogBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const text = readAiSelection;
+      act.hidden = true;
+      if (!text) return;
+      publishToBlog(text);
+    });
+  }
 
   document.getElementById('rapClose').addEventListener('click', readAiClose);
   document.getElementById('rapCopy').addEventListener('click', () => {
@@ -1170,33 +1195,61 @@ function readAiInit() {
 }
 
 function readAiOnSelectionChange() {
-  const btn = document.getElementById('readAiBtn');
-  if (!btn) return;
+  const act = document.getElementById('selActions');
+  if (!act) return;
+  const hide = () => { act.hidden = true; };
+
+  /* ① 编辑区（textarea）优先。
+   * textarea 的选区不走 window.getSelection()，必须用 selectionStart/End。
+   * 代价是算不出选区的屏幕坐标 —— 标准做法要建一个 mirror div 复刻字体排版，
+   * 为一个按钮不值得。所以编辑区里固定在底部（状态栏上方）居中显示。 */
+  /* 判断选区是不是在编辑区里，用两个客观事实，不用事件来源、也不用焦点：
+   *   ① 编辑器（textarea）自己的 selectionStart/selectionEnd 非空
+   *   ② 文档选区（window.getSelection）为空
+   * 真机实测这两条足够可靠，而且：
+   *   · selectionchange 在 select 之后还会再触发一次，靠事件顺序打标会被覆盖；
+   *   · document.activeElement 在页面里根本不可靠（实测 focus() 之后它还是空的）。
+   * 反过来，预览区选中时文档选区必然非空，两条不会同时成立，不会误判。 */
+  const domSel = window.getSelection();
+  const domHasSelection = !!(domSel && !domSel.isCollapsed && domSel.rangeCount > 0);
+  if (editor && !domHasSelection &&
+      typeof editor.selectionStart === 'number' &&
+      editor.selectionStart !== editor.selectionEnd) {
+    const text = String(editor.value.slice(editor.selectionStart, editor.selectionEnd) || '').trim();
+    if (text.length < 2) { hide(); return; }
+    readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
+    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;
+    act.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
+    act.style.top = Math.round(Math.max(8, window.innerHeight - h - 88)) + 'px';
+    act.hidden = false;
+    return;
+  }
+
   const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || !sel.rangeCount) { btn.hidden = true; return; }
+  if (!sel || sel.isCollapsed || !sel.rangeCount) { hide(); return; }
   // 必须在预览区内
   const preview = document.getElementById('preview');
-  if (!preview) { btn.hidden = true; return; }
+  if (!preview) { hide(); return; }
   const anchor = sel.anchorNode;
   if (!anchor || !preview.contains(anchor.nodeType === 1 ? anchor : anchor.parentNode)) {
-    btn.hidden = true;
+    hide();
     return;
   }
   const text = String(sel.toString() || '').trim();
-  if (text.length < 2) { btn.hidden = true; return; }
+  if (text.length < 2) { hide(); return; }
   readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
-  // 按钮浮在选区右上方
+  // 操作条浮在选区下方（系统菜单固定占着上方，见下方说明）
   try {
     const r = sel.getRangeAt(0).getBoundingClientRect();
     // 选区整个落在视口外（滚动回调滞后、跨段选中、软键盘把视口挤小等）就别显示了，
     // 硬摆一个在视口边缘的按钮只会剩一条竖线。
-    if (r.width === 0 && r.height === 0) { btn.hidden = true; return; }
+    if (r.width === 0 && r.height === 0) { hide(); return; }
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
-      btn.hidden = true; return;
+      hide(); return;
     }
-    const w = btn.offsetWidth || 96, h = btn.offsetHeight || 32;   // 用实测尺寸，别猜
-    let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    /* 按钮放选区【下方】，不能放上方。
+    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;   // 用实测尺寸，别猜
+    let x = r.left + r.width / 2 - w / 2;
+    /* 操作条放选区【下方】，不能放上方。
      *
      * 依据 contenteditable.lab《Mobile Selection Toolbar》：
      *   "iOS Safari displays a toolbar ABOVE the selected text with standard actions."
@@ -1214,29 +1267,29 @@ function readAiOnSelectionChange() {
       y = r.top - h - 10;
       if (y < 8) y = window.innerHeight - h - 12;
     }
-    // 再夹一次：翻到下方后如果仍出界（选区贴着视口底部），贴回可视区
+    // 再夹一次：翻到上方后如果仍出界，贴回可视区
     x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
     y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
-    btn.style.left = Math.round(x) + 'px';
-    btn.style.top = Math.round(y) + 'px';
-  } catch (_) { btn.hidden = true; return; }
-  btn.hidden = false;
+    act.style.left = Math.round(x) + 'px';
+    act.style.top = Math.round(y) + 'px';
+  } catch (_) { hide(); return; }
+  act.hidden = false;
   /* 显示之后再自检一次：如果量出来宽度/高度异常（内容还没渲染完、字体没加载、
      某些内核下 inline-flex 的尺寸计算滞后），或者整个落在视口外，
      就把它摆回一个确定可见的位置。之前偶发的「只剩一条竖线、要刷新才好」
      一直没能确诊根因（定位路径只有这一条，且 hidden=false 前必然刚算过坐标），
      与其继续猜，不如让它自己纠正。 */
   requestAnimationFrame(() => {
-    if (btn.hidden) return;
-    const b = btn.getBoundingClientRect();
+    if (act.hidden) return;
+    const b = act.getBoundingClientRect();
     const bad = b.width < 40 || b.height < 16 ||
                 b.right <= 2 || b.bottom <= 2 ||
                 b.left >= window.innerWidth - 2 || b.top >= window.innerHeight - 2;
     if (!bad) return;
-    const w = Math.max(96, b.width), h = Math.max(32, b.height);
-    btn.style.minWidth = w + 'px';
-    btn.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
-    btn.style.top = Math.round(Math.max(8, Math.min(window.innerHeight * 0.18, window.innerHeight - h - 8))) + 'px';
+    const w = Math.max(180, b.width), h = Math.max(32, b.height);
+    act.style.minWidth = w + 'px';
+    act.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
+    act.style.top = Math.round(Math.max(8, Math.min(window.innerHeight * 0.18, window.innerHeight - h - 8))) + 'px';
   });
 }
 
@@ -6384,9 +6437,41 @@ async function guardOutbound(label, target, content) {
   return ok;
 }
 
-async function publishToBlog() {
+/* 让 AI 拟一个博客标题。
+ * 触发条件：待发布内容里既没有 frontmatter 的 title:，也没有 # 一级标题 ——
+ * 也就是作者只是随手选了一段话，没有标题可言。这时 parseBlogMeta 会退化成
+ * "硬截第一行前 40 字"，往往截出半句话，很难看。
+ * 提示词里把要求写死：只输出标题本身，不要引号、不要前缀、不要解释、不要换行。
+ */
+async function aiMakeBlogTitle(md) {
+  const plain = blogMdToPlain(md).replace(/\s+/g, ' ').trim().slice(0, 1500);
+  if (!plain) return '';
+  const prompt =
+    '下面是一段文章正文，作者没有提供标题。请你为它拟一个标题。\n\n' +
+    '要求：\n' +
+    '1. 中文，不超过 ' + BLOG_TITLE_MAX_LEN + ' 个字\n' +
+    '2. 只输出标题本身：不要引号、不要「标题：」之类的前缀、不要解释、不要换行\n' +
+    '3. 概括正文主旨，不要照抄第一句话\n\n' +
+    '正文：\n' + plain;
+  try {
+    let acc = '';
+    const r = await streamAiApi(prompt, '你是一个帮作者拟标题的中文编辑。只输出标题本身，不加任何前后缀和标点。', (d) => { acc += d; }, { quiet: true, maxTokens: 120, idleTimeout: 25000, timeout: 45000 });
+    let t = String(acc || r || '').trim();
+    t = t.split(/\r?\n/)[0] || '';                       // 只要第一行
+    t = t.replace(/^\s*#+\s*/, '');                        // 去掉误加的 #
+    t = t.replace(/^\s*(标题|Title)\s*[:：]\s*/i, '');    // 去掉前缀
+    t = t.replace(/^[\s"'“”‘’《」』\[]+|[\s"'“”‘’《「』\]]+$/g, ''); // 去引号书名号
+    t = t.trim();
+    return t ? blogSmartCut(t, BLOG_TITLE_MAX_LEN) : '';
+  } catch (_) { return ''; }
+}
+
+/* contentOverride 不为空时发布这一段（划词「发博客」传入选中的文字），
+ * 否则发布编辑器里的整篇文档（菜单「发布到博客」）。 */
+async function publishToBlog(contentOverride) {
   if (blockInRemoteMode('发布到博客')) return;
-  const md = (editor.value || '').trim();
+  const passed = (contentOverride != null && String(contentOverride).trim()) ? String(contentOverride).trim() : '';
+  const md = passed || (editor.value || '').trim();
   if (!md) { flash('没有内容：请先写点东西再发布'); return; }
   // 发布 = 内容上公网，必须先确认（以前这里直接发）
   if (!(await guardOutbound('发布到博客', '公网博客（blog.want.biz）', md))) return;
@@ -6394,8 +6479,19 @@ async function publishToBlog() {
   flash('正在发布到博客…');
   try {
     const { title, tags, body } = parseBlogMeta(md);
+    /* 有没有"真标题"：frontmatter 的 title: 或正文里的 # 一级标题。
+     * 都没有的话 parseBlogMeta 给的是"正文第一行前 40 字"，通常是被截断的半句话，
+     * 这时让 AI 拟一个（ui 上会有一两秒等待，已经在 flash 里说明了）。 */
+    let finalTitle = title;
+    const hasRealTitle = /^---\n[\s\S]*?^\s*title\s*:/m.test(md) || /^\s{0,3}#\s+\S/m.test(md);
+    if (!hasRealTitle) {
+      flash('没有标题，正在让 AI 拟一个…');
+      const aiTitle = await aiMakeBlogTitle(md);
+      if (aiTitle) finalTitle = aiTitle;
+      flash('正在发布到博客…');
+    }
     const payload = {
-      title,
+      title: finalTitle,
       content: blogMdToPlain(body),
       content_md: body,
       tags: (Array.isArray(tags) && tags.length) ? tags.join(',') : defaultBlogTags(),
