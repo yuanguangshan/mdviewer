@@ -2137,7 +2137,11 @@ select:focus-visible,
 .sel-actions {
   position: fixed; z-index: 70;
   display: flex; align-items: center; gap: 6px;
-  /* 整个操作条一起定位，由 JS 写 left/top；子按钮不再各自 fixed */
+  /* 水平居中交给 CSS：JS 只写 top。
+     以前 JS 用 (innerWidth - act.offsetWidth)/2 算 left，但那时元素还是 hidden，
+     offsetWidth 是 0、落到 200 的兜底值，结果整体偏左 55px。
+     translateX(-50%) 不需要预先知道宽度，宽度变了也一直居中。 */
+  left: 50%; transform: translateX(-50%);
 }
 .sel-actions[hidden] { display: none; }
 .sel-act {

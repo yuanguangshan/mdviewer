@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.86';
+const APP_VERSION = '5.88';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1271,12 +1271,21 @@ function readAiOnSelectionChange() {
   if (!act) return;
   const hide = () => { act.hidden = true; };
 
-  /* 只处理预览区的划词。编辑区不经过这里 —— 那边由格式刷（#fbButtons）负责，
-   * 它的按钮组里已经有「解读」和「发博客」，选中文字时自动浮出，
-   * 不需要再额外浮一条，否则两个条同时出现很怪。 */
+  /* 只处理预览区的划词。编辑区不经过这里 —— 那边由格式刷负责。
+   *
+   * 位置：固定在视口底部居中，【不跟随选区】。
+   *
+   * 为什么不跟随：iOS 对普通文本选区用的是 UIEditMenuInteraction，
+   * 它会把「拷贝 / 查询 / 翻译 / 搜索网页」那条锚定在选区附近的"最佳位置"，
+   * 而且长选区时经常落在选区【中部】。实测截图里那段三行文字的系统菜单
+   * 就压在选区中间，和我按"选区下方"算出来的位置完全重合。
+   * 之前按 contenteditable.lab 的说法"系统菜单固定在选区上方"，
+   * 那只对 contenteditable 成立，对普通文本选区不成立。
+   * 上、下都试过了，结论是：只要跟随选区，就必然有机会撞。
+   * 固定在底部，配合"一滚动就收起"，是目前唯一稳定的做法。
+   */
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount) { hide(); return; }
-  // 必须在预览区内
   const preview = document.getElementById('preview');
   if (!preview) { hide(); return; }
   const anchor = sel.anchorNode;
@@ -1289,41 +1298,21 @@ function readAiOnSelectionChange() {
   readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
   readAiSelectionFull = text;
   syncBlogEntryVisibility(text.length);   // 先定显隐，后面量的宽度才对
-  // 操作条浮在选区下方（系统菜单固定占着上方，见下方说明）
+
   try {
     const r = sel.getRangeAt(0).getBoundingClientRect();
-    // 选区整个落在视口外（滚动回调滞后、跨段选中、软键盘把视口挤小等）就别显示了，
-    // 硬摆一个在视口边缘的按钮只会剩一条竖线。
+    // 选区整个落在视口外（滚动回调滞后、跨段选中、软键盘把视口挤小等）就别显示了
     if (r.width === 0 && r.height === 0) { hide(); return; }
     if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
       hide(); return;
     }
-    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;   // 用实测尺寸，别猜
-    let x = r.left + r.width / 2 - w / 2;
-    /* 操作条放选区【下方】，不能放上方。
-     *
-     * 依据 contenteditable.lab《Mobile Selection Toolbar》：
-     *   "iOS Safari displays a toolbar ABOVE the selected text with standard actions."
-     *   "Mobile selection toolbars are system-level UI elements that cannot be
-     *    fully customized."
-     * 也就是系统那条「拷贝 / 查询 / 翻译 / 分享」永远在选区上方，位置还不受控。
-     * 原来 y = r.top - h - 8 正好落在它身上，所以选中文字后两个条叠在一起。
-     *
-     * 下方放不下（选区贴着视口底部、或软键盘把视口压小）时：
-     *   · 先尝试上方 —— 此时系统菜单仍在最上面，我们紧贴选区上方也还在它下面
-     *   · 上方也放不下就贴视口底，宁可离选区远一点，也不要和系统菜单重叠
-     * 桌面浏览器没有这种 callout，放上下都行，统一放下方即可。 */
-    let y = r.bottom + 10;
-    if (y + h > window.innerHeight - 12) {
-      y = r.top - h - 10;
-      if (y < 8) y = window.innerHeight - h - 12;
-    }
-    // 再夹一次：翻到上方后如果仍出界，贴回可视区
-    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
-    y = Math.max(8, Math.min(y, window.innerHeight - h - 8));
-    act.style.left = Math.round(x) + 'px';
-    act.style.top = Math.round(y) + 'px';
   } catch (_) { hide(); return; }
+
+  {
+    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;
+    /* 88px = 底栏高度 + Home 指示条安全区再留一点余量，和编辑模式的锚点一致 */
+    act.style.top = Math.round(Math.max(8, window.innerHeight - h - 88)) + 'px';
+  }
   act.hidden = false;
   /* 显示之后再自检一次：如果量出来宽度/高度异常（内容还没渲染完、字体没加载、
      某些内核下 inline-flex 的尺寸计算滞后），或者整个落在视口外，
@@ -1339,7 +1328,6 @@ function readAiOnSelectionChange() {
     if (!bad) return;
     const w = Math.max(180, b.width), h = Math.max(32, b.height);
     act.style.minWidth = w + 'px';
-    act.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
     act.style.top = Math.round(Math.max(8, Math.min(window.innerHeight * 0.18, window.innerHeight - h - 8))) + 'px';
   });
 }
