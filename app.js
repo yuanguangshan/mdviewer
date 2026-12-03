@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.52';
+const APP_VERSION = '5.53';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1114,10 +1114,6 @@ let readAiMessages = [];          // [{role:'user'|'assistant', content}]
 let readAiStreaming = false;
 let readAiAbort = null;
 let readAiTimer = 0;
-/* 编辑区的选区是不是"用户刚真的选过"。
- * textarea 的 selectionStart/End 会一直保留 —— 切到预览模式、甚至编辑器已隐藏，
- * 它仍然指向上次选的那一段。只凭"非空"判断会在预览模式下凭空弹出操作条。 */
-let editorSelActive = false;
 
 function readAiInit() {
   const btn = document.getElementById('readAiBtn');
@@ -1132,21 +1128,8 @@ function readAiInit() {
     readAiTimer = setTimeout(readAiOnSelectionChange, 180);
   };
   document.addEventListener('selectionchange', scheduleCheck);
-  /* textarea 内部的选区变化不会触发 document 的 selectionchange
-   * （规范里 selectionchange 只覆盖文档选区，不覆盖表单控件的内部选区），
-   * 必须单独监听编辑区。三种场景都要：
-   *   select   —— 拖选 / 双击选词 / 全选
-   *   keyup    —— 用 Shift+方向键扩选
-   *   touchend —— 手机上长按选择（iOS/Android 都走这个） */
-  ['select', 'keyup', 'touchend'].forEach((ev) => {
-    editor.addEventListener(ev, () => { editorSelActive = true; scheduleCheck(); }, { passive: true });
-  });
-  /* 失焦（切到预览、点别处）或原地单击（选区被折叠）都说明"这次选择结束了"，
-     残留的 selectionStart/End 不应再触发操作条。 */
-  editor.addEventListener('blur', () => { editorSelActive = false; scheduleCheck(); });
-  editor.addEventListener('click', () => {
-    if (editor.selectionStart === editor.selectionEnd) { editorSelActive = false; scheduleCheck(); }
-  });
+  /* 编辑模式不在这里处理：格式刷（#fbButtons）本身就是"选中即浮出"的，
+     它的按钮里已经有「解读」和「发博客」。这里只负责预览模式。 */
   // 点空白/滚动时收起按钮（面板不受影响）
   document.addEventListener('mousedown', (e) => {
     if (act.contains(e.target) || panel.contains(e.target)) return;
@@ -1209,39 +1192,9 @@ function readAiOnSelectionChange() {
   if (!act) return;
   const hide = () => { act.hidden = true; };
 
-  /* ① 编辑区（textarea）优先。
-   * textarea 的选区不走 window.getSelection()，必须用 selectionStart/End。
-   * 代价是算不出选区的屏幕坐标 —— 标准做法要建一个 mirror div 复刻字体排版，
-   * 为一个按钮不值得。所以编辑区里固定在底部（状态栏上方）居中显示。 */
-  /* 判断选区是不是在编辑区里，用两个客观事实，不用事件来源、也不用焦点：
-   *   ① 编辑器（textarea）自己的 selectionStart/selectionEnd 非空
-   *   ② 文档选区（window.getSelection）为空
-   * 真机实测这两条足够可靠，而且：
-   *   · selectionchange 在 select 之后还会再触发一次，靠事件顺序打标会被覆盖；
-   *   · document.activeElement 在页面里根本不可靠（实测 focus() 之后它还是空的）。
-   * 反过来，预览区选中时文档选区必然非空，两条不会同时成立，不会误判。 */
-  const domSel = window.getSelection();
-  const domHasSelection = !!(domSel && !domSel.isCollapsed && domSel.rangeCount > 0);
-  /* 三个条件同时成立才算"编辑区正在划词"：
-   *   ① editorSelActive —— 用户刚真的选过（不是切走之后留下的残留选区）
-   *   ② editor 可见 —— 预览模式下编辑器是 display:none，它的 offsetParent 为 null，
-   *      不能因为里面残着上一次的选区就在预览模式里弹按钮
-   *   ③ 编辑器选区非空、且文档选区为空
-   * 第 ③ 条的反向保证：预览区选中时文档选区必然非空，不会误判到编辑器。 */
-  const editorVisible = !!(editor && editor.offsetParent !== null);
-  if (editor && editorSelActive && editorVisible && !domHasSelection &&
-      typeof editor.selectionStart === 'number' &&
-      editor.selectionStart !== editor.selectionEnd) {
-    const text = String(editor.value.slice(editor.selectionStart, editor.selectionEnd) || '').trim();
-    if (text.length < 2) { hide(); return; }
-    readAiSelection = text.slice(0, READ_AI_MAX_CHARS);
-    const w = act.offsetWidth || 200, h = act.offsetHeight || 32;
-    act.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px';
-    act.style.top = Math.round(Math.max(8, window.innerHeight - h - 88)) + 'px';
-    act.hidden = false;
-    return;
-  }
-
+  /* 只处理预览区的划词。编辑区不经过这里 —— 那边由格式刷（#fbButtons）负责，
+   * 它的按钮组里已经有「解读」和「发博客」，选中文字时自动浮出，
+   * 不需要再额外浮一条，否则两个条同时出现很怪。 */
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount) { hide(); return; }
   // 必须在预览区内
@@ -5229,7 +5182,16 @@ if (formatBrush) {
     hideFormatBrush();
     editor.focus();
     if (fmtSel) editor.setSelectionRange(fmtSel.start, fmtSel.end);
-    if (kind === 'ai') { if (AI_ACTIONS && AI_ACTIONS[tool]) AI_ACTIONS[tool](); }
+    if (kind === 'sel') {
+      /* 作用于"选中的这一段"：文字从格式刷记下的选区取，不依赖当前焦点。 */
+      const a = fmtSel ? fmtSel.start : editor.selectionStart;
+      const b = fmtSel ? fmtSel.end : editor.selectionEnd;
+      const text = String(editor.value.slice(a, b) || '').trim();
+      if (!text) { flash('先选中一段文字'); return; }
+      if (tool === 'selReadAi') readAiOpen(text.slice(0, READ_AI_MAX_CHARS));
+      else publishToBlog(text.slice(0, READ_AI_MAX_CHARS));
+    }
+    else if (kind === 'ai') { if (AI_ACTIONS && AI_ACTIONS[tool]) AI_ACTIONS[tool](); }
     else if (kind === 'format') { if (FORMAT_ACTIONS && FORMAT_ACTIONS[tool]) FORMAT_ACTIONS[tool](); }
   });
 }
@@ -5243,7 +5205,9 @@ window.addEventListener('scroll', () => { hideAiToolbar(); hideFormatBrush(); },
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideAiToolbar(); hideFormatBrush(); closeQuickMenu(); closeQuickCustomize(); } });
 
 // === SECTION: 格式刷自定义（可勾选显示哪些工具，含常用 AI 按钮） ===
-const FB_KEY = 'md-format-brush';
+/* key 升到 -2：新增了「解读 / 发博客」两项，旧配置里没有它们。
+   不升 key 的话老用户读到的仍是旧列表，新按钮永远不出现。 */
+const FB_KEY = 'md-format-brush-2';
 // 主列表：决定渲染顺序与可选范围；group 用于分组（fmt 文本格式 / ai AI 动作）
 const FB_TOOLS = [
   // —— 文本格式 ——
@@ -5273,9 +5237,12 @@ const FB_TOOLS = [
   { id: 'aiMindmap',         label: '🧠 脑图',  title: '生成思维导图',          kind: 'ai', group: 'ai' },
   { id: 'aiRewriteZhihu',    label: '📘 知乎',  title: '转写为知乎体',          kind: 'ai', group: 'ai' },
   { id: 'aiRewriteTwitter',  label: '🐦 Thread',title: '转写为 Twitter Thread',kind: 'ai', group: 'ai' },
+  // —— 选中文字的两个出口（编辑模式走格式刷；预览模式没有格式刷，走浮动条）——
+  { id: 'selReadAi', label: '🔍 解读',   title: '解读选中的文字',        kind: 'sel', group: 'ai' },
+  { id: 'selBlog',   label: '📤 发博客', title: '把选中的文字发布到博客', kind: 'sel', group: 'ai' },
 ];
 // 默认显示：常用文本格式（H1–H3）+ 几个常用 AI 按钮
-const FB_DEFAULT = ['fmtBold', 'fmtItalic', 'fmtCode', 'fmtLink', 'fmtImage', 'fmtQuote', 'fmtUl', 'fmtOl', 'fmtH1', 'fmtH2', 'fmtH3', 'aiPolish', 'aiExpand', 'aiSummary', 'aiWriteNextChapter'];
+const FB_DEFAULT = ['fmtBold', 'fmtItalic', 'fmtCode', 'fmtLink', 'fmtImage', 'fmtQuote', 'fmtUl', 'fmtOl', 'fmtH1', 'fmtH2', 'fmtH3', 'aiPolish', 'aiExpand', 'aiSummary', 'aiWriteNextChapter', 'selReadAi', 'selBlog'];
 
 function loadFbConfig() {
   try {
@@ -5303,7 +5270,7 @@ function buildFormatBrush() {
     if (!t) return;
     if (lastGroup !== null && lastGroup !== t.group) html += '<span class="fb-sep" aria-hidden="true"></span>';
     lastGroup = t.group;
-    const cls = t.kind === 'ai' ? ' class="fb-ai"' : '';
+    const cls = (t.kind === 'ai' || t.kind === 'sel') ? ' class="fb-ai"' : '';
     html += '<button type="button" data-tool="' + id + '" data-kind="' + t.kind + '"' + cls + ' title="' + t.title + '">' + t.label + '</button>';
   });
   box.innerHTML = html;
