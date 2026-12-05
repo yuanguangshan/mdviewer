@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.93';
+const APP_VERSION = '5.98';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -6446,6 +6446,113 @@ document.addEventListener('click', (e) => {
   else if (el.dataset.action) bumpFreq('action:' + el.dataset.action);
 }, true);
 
+/* 菜单密度：精简 / 全部。
+ *
+ * 需求：右上角菜单项太多，加一个开关。精简模式下隐藏
+ *   「使用频率 ≤ 2」或「位于后 50%」的项 —— 满足任意一条就隐藏。
+ * 全显示 = 全部露出来。
+ *
+ * 注意两条兜底：
+ *   1. 完全没有频率数据时（新用户）不精简 —— 否则整张菜单会被清空
+ *   2. 分组标题（.menu-label）和它下面的分隔线，在该组全部项都被隐藏后
+ *      也要一起收起，否则会留下一堆孤零零的标题
+ */
+const MENU_DENSITY_KEY = 'md-menu-expanded';
+
+function menuDensityExpanded() {
+  try { return localStorage.getItem(MENU_DENSITY_KEY) === '1'; } catch (_) { return false; }
+}
+
+function applyMenuDensity() {
+  const menu = document.getElementById('moreMenu');
+  const btn = document.getElementById('menuDensityBtn');
+  if (!menu) return;
+  const expanded = menuDensityExpanded();
+  if (btn) {
+    btn.classList.toggle('is-expanded', expanded);
+    btn.setAttribute('aria-pressed', expanded ? 'true' : 'false');
+    btn.title = expanded ? '只显示常用项' : '显示全部菜单项';
+  }
+
+  // 参与判断的项：菜单里所有带 data-act / data-action 的按钮（跳过「常用功能」克隆区）
+  /* 必须带上 [data-sub]：子菜单触发器（AI 智能助理、文本宏命令、格式、主题设置…）
+   * 用的是 data-sub 而不是 data-act/data-action。漏掉它们会出两个问题：
+   *   ① 这些项永远参与不了排序，也就不受精简控制
+   *   ② 它们所在分组的 label 会被判定为"没有可见项"而隐藏，
+   *      但触发器本身还在显示 —— 结果就是标题没了、项孤零零挂着 */
+  const all = [...menu.querySelectorAll('[data-act], [data-action], [data-sub]')]
+    .filter((el) => !el.closest('#freqSection'));
+  const total = all.length;
+  const map = loadFreq();
+  const hasFreq = Object.keys(map).length > 0;
+
+  /* 先按规则算出"该隐藏哪些"。隐藏条件（满足任意一条）：
+   *   ① 使用频率 ≤ 2
+   *   ② 按【使用频率】排序后的后半段 —— 不是 DOM 里的后半段。
+   *      菜单是按分组排的，DOM 顺序和"常用程度"毫无关系，
+   *      用位置判断会把高频项也一起藏掉（实测 31 项全被隐藏，菜单直接空了）。
+   *
+   * 兜底不能省：完全没有频率数据时所有项都是 0 次，
+   * 两条规则会把菜单清空，所以强制保留频率最高的 MIN_VISIBLE 项。 */
+  /* 下限只用来防止"菜单被清空"，不能用来凑数。
+   * 之前设 8，结果 4 个有频率的项之后又被补回 4 个 0 频率的，
+   * 菜单看起来根本没精简。现在 3 —— 哪怕只有三四项常用，也比
+   * 塞一半从没用过的项更符合"精简"的本意。 */
+  const MIN_VISIBLE = 3;
+  const keyOf = (el) => (el.dataset.act ? 'act:' + el.dataset.act
+    : el.dataset.action ? 'action:' + el.dataset.action
+    : 'sub:' + (el.dataset.sub || ''));
+  const wantHide = new Set();
+  if (!expanded && hasFreq) {
+    // 按频率降序；同频时保持 DOM 顺序（稳定排序，靠索引兜底）
+    const ranked = all
+      .map((el, i) => ({ el, i, n: map[keyOf(el)] || 0 }))
+      .sort((a, b) => (b.n - a.n) || (a.i - b.i));
+    const half = Math.ceil(ranked.length / 2);
+    ranked.forEach((item, rank) => {
+      if (item.n <= 2 || rank >= half) wantHide.add(item.el);
+    });
+  }
+
+  // 兜底：可见项少于 MIN_VISIBLE 时，按频率从高到低把项救回来
+  if (!expanded && hasFreq) {
+    let visible = total - wantHide.size;
+    if (visible < MIN_VISIBLE) {
+      const ranked = all
+        .map((el, i) => ({ el, i, n: map[keyOf(el)] || 0 }))
+        .sort((a, b) => (b.n - a.n) || (a.i - b.i));
+      for (const item of ranked) {
+        if (visible >= MIN_VISIBLE) break;
+        if (!wantHide.has(item.el)) continue;
+        wantHide.delete(item.el);
+        visible++;
+      }
+    }
+  }
+
+  all.forEach((el) => el.classList.toggle('mi-density-hidden', wantHide.has(el)));
+
+  /* 收拾分组：.menu-label 后面跟若干按钮，直到下一个 .menu-sep / .menu-label。
+     整段没有可见项时，把标签和紧邻的分隔线一起收起来。 */
+  menu.querySelectorAll('.menu-label').forEach((label) => {
+    if (label.id === 'freqSection' || label.closest('#freqSection')) return;
+    if (expanded || !hasFreq) { label.classList.remove('mi-density-hidden'); return; }
+    let node = label.nextElementSibling;
+    let visible = 0;
+    while (node && !node.classList.contains('menu-label')) {
+      if (node.matches('[data-act], [data-action], [data-sub]') && !node.classList.contains('mi-density-hidden')) visible++;
+      if (node.classList.contains('menu-sep')) break;
+      node = node.nextElementSibling;
+    }
+    label.classList.toggle('mi-density-hidden', visible === 0);
+    // 紧跟其后的分隔线也一起收（避免连续两条分隔线）
+    const sep = label.nextElementSibling;
+    if (sep && sep.classList.contains('menu-sep')) {
+      sep.classList.toggle('mi-density-orphan', visible === 0);
+    }
+  });
+}
+
 function renderFreqMenu() {
   const section = document.getElementById('freqSection');
   const list = document.getElementById('freqList');
@@ -6476,9 +6583,26 @@ function renderFreqMenu() {
   section.hidden = shown === 0;
 }
 
+/* 密度开关的点击一旦绑定即可，放在 openMoreMenu 前面 */
+if (!window.__menuDensityBound) {
+  window.__menuDensityBound = true;
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('#menuDensityBtn') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    let next = false;
+    try {
+      next = localStorage.getItem(MENU_DENSITY_KEY) !== '1';
+      localStorage.setItem(MENU_DENSITY_KEY, next ? '1' : '0');
+    } catch (_) {}
+    applyMenuDensity();
+  }, true);
+}
+
 function openMoreMenu(open) {
   closeAllSubmenus();
-  if (open) { renderFreqMenu(); moreMenu.removeAttribute('hidden'); btnMore.setAttribute('aria-expanded', 'true'); updateAiModelBadge(); }
+  if (open) { renderFreqMenu(); moreMenu.removeAttribute('hidden'); applyMenuDensity(); btnMore.setAttribute('aria-expanded', 'true'); updateAiModelBadge(); }
   else { moreMenu.setAttribute('hidden', ''); btnMore.setAttribute('aria-expanded', 'false'); }
 }
 btnMore.addEventListener('click', () => openMoreMenu(moreMenu.hasAttribute('hidden')));

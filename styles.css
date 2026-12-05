@@ -1004,6 +1004,28 @@ body.has-app-bg #preview .welcome-sign { color: rgba(255, 255, 255, .62); opacit
 
 /* 更多菜单：分组小标题 */
 .menu-label { padding: 7px 12px 3px; font-size: 11px; color: var(--text-dim); user-select: none; }
+/* 「常用功能」这一行右侧放密度开关 */
+.menu-label-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-right: 8px;
+}
+/* 不加 nowrap 的话，label 会被 flex 压成一列一个字（"常/用/功/能"） */
+.menu-label-row > span { flex: 0 0 auto; white-space: nowrap; }
+.menu-density {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; margin: -4px 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-dim);
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.menu-density:hover { background: var(--bg-soft); color: var(--text); }
+.menu-density .ic { opacity: .8; }
+/* 全部显示时图标换成"收起"语义：三条线变长（视觉上更满） */
+.menu-density.is-expanded { color: var(--accent); }
+.menu-density.is-expanded .ic { opacity: 1; }
+
+/* 被密度开关隐藏的菜单项 */
+.mi-density-hidden { display: none !important; }
+.menu-sep.mi-density-orphan { display: none !important; }
 .menu-foot { padding: 8px 12px 6px; font-size: 11px; line-height: 1.4; color: var(--text-dim); text-align: center; user-select: none; opacity: .8; }
 
 /* 移动端关闭覆盖层（软换行无法与 textarea 逐行对齐）*/
