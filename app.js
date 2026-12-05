@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '6.4';
+const APP_VERSION = '6.5';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -1278,6 +1278,7 @@ function readAiInit() {
     if (e.key === 'Enter') { e.preventDefault(); readAiAsk(e.target.value); }
   });
   readAiInitDrag();
+  readAiInitResize();
 
 }
 
@@ -1405,6 +1406,74 @@ function readAiApplyPos() {
   panel.style.bottom = 'auto';
   panel.style.width = r.width + 'px';
 }
+/* 面板尺寸调整：右下角手柄拖动改宽高，尺寸记在 localStorage。
+ *
+ * 之前只能拖位置，宽高写死在 CSS 里（min(460px, 100vw-24px) / max-height 72vh）。
+ * 读长文时想把它放大看，或者缩到一角挡少一点，都做不到。
+ *
+ * 约束：
+ *   · 最小 300×240 —— 再小回答区就没法读了
+ *   · 最大不超过视口（留 8px 边）
+ *   · 宽高同时给，面板是 flex column，只给高度时内容会自己撑
+ */
+const READ_AI_SIZE_KEY = 'md-read-ai-size';
+
+function readAiApplySize() {
+  const panel = document.getElementById('readAiPanel');
+  if (!panel) return;
+  let sz = null;
+  try { sz = JSON.parse(localStorage.getItem(READ_AI_SIZE_KEY) || 'null'); } catch (_) { sz = null; }
+  if (!sz || !sz.w || !sz.h) return;
+  const maxW = Math.max(300, window.innerWidth - 16);
+  const maxH = Math.max(240, window.innerHeight - 16);
+  panel.style.width = Math.min(sz.w, maxW) + 'px';
+  panel.style.height = Math.min(sz.h, maxH) + 'px';
+  panel.style.maxHeight = 'none';        // 固定尺寸后不再让 max-height 顶
+}
+
+function readAiInitResize() {
+  const panel = document.getElementById('readAiPanel');
+  const handle = document.getElementById('rapResize');
+  if (!panel || !handle) return;
+  let start = null;
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const r = panel.getBoundingClientRect();
+    start = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    // 拖动时先固定成 left/top，否则 right/bottom 定位会让宽高变化方向不对
+    panel.style.left = r.left + 'px';
+    panel.style.top = r.top + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.maxHeight = 'none';
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    handle.classList.add('dragging');
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const maxW = Math.max(300, window.innerWidth - 16);
+    const maxH = Math.max(240, window.innerHeight - 16);
+    const w = Math.round(Math.min(maxW, Math.max(300, start.w + (e.clientX - start.x))));
+    const h = Math.round(Math.min(maxH, Math.max(240, start.h + (e.clientY - start.y))));
+    panel.style.width = w + 'px';
+    panel.style.height = h + 'px';
+  });
+  const end = () => {
+    if (!start) return;
+    start = null;
+    handle.classList.remove('dragging');
+    try {
+      localStorage.setItem(READ_AI_SIZE_KEY, JSON.stringify({
+        w: panel.offsetWidth, h: panel.offsetHeight
+      }));
+    } catch (_) {}
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+}
+
 function readAiInitDrag() {
   const panel = document.getElementById('readAiPanel');
   const head = panel && panel.querySelector('.rap-head');
@@ -1488,6 +1557,7 @@ function readAiOpen(text) {
   }
   panel.hidden = false;
   panel.classList.remove('collapsed');   // 每次打开都是展开态
+  readAiApplySize();                     // 恢复上次拖出来的尺寸
   const toggleBtn = document.getElementById('rapToggle');
   if (toggleBtn) { toggleBtn.setAttribute('aria-expanded', 'true'); toggleBtn.setAttribute('aria-label', '收起'); }
   readAiApplyPos();          // 恢复上次拖到的位置（没有则保持右下角默认）

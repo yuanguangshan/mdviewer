@@ -2385,6 +2385,28 @@ select:focus-visible,
 .rap-ask button:hover { background: var(--accent-soft); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent); }
 .rap-ask button:active { transform: scale(.94); }
 .rap-ask button:disabled { opacity: .4; cursor: default; box-shadow: none; }
+/* 右下角尺寸手柄。放在面板内侧 2px —— 面板有 overflow:hidden（为了圆角），
+   贴到最外沿会被裁掉一半。 */
+.rap-resize {
+  position: absolute; right: 2px; bottom: 2px;
+  width: 22px; height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+.rap-resize::after {
+  content: ''; position: absolute; right: 5px; bottom: 5px;
+  width: 9px; height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0 0 2px 0;
+  color: var(--text-dim);
+  opacity: .45;
+  transition: opacity .15s;
+}
+.rap-resize:hover::after, .rap-resize.dragging::after { opacity: .9; color: var(--accent); }
+
 /* 底部两个动作：图标 + 文字，同构（都是圆角描边胶囊）。
  * 它们都是次要操作 —— 真正的重心在回答上，所以都不用实心按钮；
  * 「插入文档」会改动正文，比「复制」重一档，靠 accent 色区分主次。
