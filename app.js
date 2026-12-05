@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '6.2';
+const APP_VERSION = '6.4';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -6486,7 +6486,7 @@ function applyMenuDensity() {
   const all = [...menu.querySelectorAll('[data-act], [data-action], [data-sub]')]
     .filter((el) => !el.closest('#freqSection'));
   const total = all.length;
-  const map = loadFreq();
+  const map = expandSubFreq(loadFreq());
   const hasFreq = Object.keys(map).length > 0;
 
   /* 先按规则算出"该隐藏哪些"。隐藏条件（满足任意一条）：
@@ -6556,11 +6556,39 @@ function applyMenuDensity() {
   });
 }
 
+/* 把子菜单里的使用次数累加给它的父级触发器。
+ *
+ * 用户的直觉：经常点开「AI 智能助理」用里面的润色/总结，那"AI 智能助理"
+ * 这一项本身就应该算常用 —— 不能因为每次点的都是子项、父级计数一直是 0，
+ * 就把它从常用区和精简视图里埋掉。二级菜单常用时，一级菜单也应该常用。
+ *
+ * 不改 lib/md-core.js 的 rankFreq（它是纯函数、有单测），
+ * 只在调用前把 map 展开一层。嵌套子菜单再套一次即可，目前没有更深层级。
+ */
+function expandSubFreq(map) {
+  const out = Object.assign({}, map || {});
+  document.querySelectorAll('[data-sub]').forEach((trigger) => {
+    const name = trigger.dataset.sub;
+    if (!name) return;
+    const sub = document.getElementById('sub-' + name);
+    if (!sub) return;
+    let extra = 0;
+    sub.querySelectorAll('[data-act], [data-action], [data-sub]').forEach((c) => {
+      const k = c.dataset.act ? 'act:' + c.dataset.act
+        : c.dataset.action ? 'action:' + c.dataset.action
+          : 'sub:' + (c.dataset.sub || '');
+      extra += map[k] || 0;
+    });
+    if (extra > 0) out['sub:' + name] = (out['sub:' + name] || 0) + extra;
+  });
+  return out;
+}
+
 function renderFreqMenu() {
   const section = document.getElementById('freqSection');
   const list = document.getElementById('freqList');
   if (!section || !list) return;
-  const top = rankFreq(loadFreq(), FREQ_TOP, ['act:commandPalette'], FREQ_DEFAULTS);
+  const top = rankFreq(expandSubFreq(loadFreq()), FREQ_TOP, ['act:commandPalette'], FREQ_DEFAULTS);
   list.innerHTML = '';
   let shown = 0;
   for (const key of top) {
