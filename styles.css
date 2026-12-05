@@ -2464,6 +2464,25 @@ select:focus-visible,
    于是深色 app 主题 + github 预览主题时就是黑字压深底，整段回答看不见。
    「预览主题」本来就是给 #preview 那块画布配的，不该管面板。 */
 .read-ai-panel { color: var(--text); }
+/* 有壁纸时，面板也用同一张壁纸（和主框架一致），盖一层半透明深色遮罩保证可读。
+ *
+ * 遮罩用 --bg-elev 的 86% 不透明度：还能看出壁纸的纹理和色调，正文依然清楚。
+ * 壁纸用 background-attachment: fixed，让它和页面壁纸对齐 —— 否则面板一移动，
+ * 图案就跟着滑，看起来像另一张图。 */
+body.has-app-bg .read-ai-panel {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--bg-elev) 86%, transparent),
+      color-mix(in srgb, var(--bg-elev) 86%, transparent)
+    ),
+    var(--app-bg-image, none);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: scroll, fixed;
+  border-color: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
 /* 面板正文主字号：13.5px 在手机上读中文太挤（这个值是给桌面 460px 面板定的）。
    15px / 行高 1.75 是中文移动端的舒适区间；行距也放宽，密排会让眼睛累。 */
 .read-ai-panel .markdown-body { font-size: 15px; line-height: 1.75; color: var(--text); }
