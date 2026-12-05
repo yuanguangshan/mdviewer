@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '6.1';
+const APP_VERSION = '6.2';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -6473,6 +6473,9 @@ function applyMenuDensity() {
     btn.setAttribute('aria-pressed', expanded ? 'true' : 'false');
     btn.title = expanded ? '只显示常用项' : '显示全部菜单项';
   }
+  /* 标题位置显示当前模式，比"常用功能"这种固定文案更有信息量 */
+  const hint = document.getElementById('menuDensityHint');
+  if (hint) hint.textContent = expanded ? '全部' : '常用';
 
   // 参与判断的项：菜单里所有带 data-act / data-action 的按钮（跳过「常用功能」克隆区）
   /* 必须带上 [data-sub]：子菜单触发器（AI 智能助理、文本宏命令、格式、主题设置…）
@@ -6580,7 +6583,12 @@ function renderFreqMenu() {
     list.appendChild(clone);
     shown++;
   }
-  section.hidden = shown === 0;
+  /* 只收起克隆列表和它的分隔线，标题行要留着 ——
+   * 整段 hidden 会把密度开关一起藏掉，新用户（还没有常用项）就再也点不到它。 */
+  list.hidden = shown === 0;
+  const sepAfter = list.nextElementSibling;
+  if (sepAfter && sepAfter.classList.contains('menu-sep')) sepAfter.hidden = shown === 0;
+  section.hidden = false;
 }
 
 /* 密度开关的点击一旦绑定即可，放在 openMoreMenu 前面 */

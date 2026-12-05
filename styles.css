@@ -1032,6 +1032,13 @@ body.has-app-bg #preview .welcome-sign { color: rgba(255, 255, 255, .62); opacit
 }
 /* 不加 nowrap 的话，label 会被 flex 压成一列一个字（"常/用/功/能"） */
 .menu-label-row > span { flex: 0 0 auto; white-space: nowrap; }
+/* 左侧那行灰字：随开关状态在「常用 / 全部」之间切换 */
+.menu-density-hint {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: .02em;
+  opacity: .9;
+}
 .menu-density {
   flex: none; display: flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; padding: 0; margin: -4px 0;
