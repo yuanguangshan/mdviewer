@@ -191,6 +191,11 @@ body.menu-open .toc-fs { z-index: 5; }
   background: var(--bg-elev); border: 1px solid var(--border); border-radius: 9px;
   box-shadow: var(--shadow); padding: 4px; min-width: 210px;
   max-height: calc(100dvh - 120px); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  /* overflow-y:auto 会把 overflow-x 从 visible 强制变成 auto。
+   * #freqList 里克隆的菜单项（"正文字号与颜色…"这类长文案）比容器宽 40px，
+   * 于是整张菜单多出一条横向滚动条。这里显式关掉横向滚动，
+   * 真正让内容不超宽的是下面 .menu button 的 min-width:0 + 省略号。 */
+  overflow-x: hidden;
 }
 /* 菜单项布局：图标贴左，快捷键 + 文字整块贴右。
    为什么用 order 而不是改 DOM：菜单文字是按钮里的**匿名文本节点**，匿名 flex item
@@ -203,6 +208,9 @@ body.menu-open .toc-fs { z-index: 5; }
   color: var(--text); padding: 8px 12px; border-radius: 6px; cursor: pointer;
   font-size: 13px; font-weight: 500;
   white-space: nowrap;
+  /* flex 子项默认 min-width:auto，内容再长也不收缩 → 整项超出容器。
+     归零之后配合 .mi-label 的省略号，长文案才会自己截断而不是撑宽菜单。 */
+  min-width: 0;
 }
 .menu button > .ic { order: -2; margin-right: auto; }
 .menu .kbd {
@@ -215,7 +223,7 @@ body.menu-open .toc-fs { z-index: 5; }
 .menu button:hover { background: var(--bg-soft); color: var(--accent-soft); }
 .menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
 /* 智能助理菜单项右侧的当前模型徽标（如 free / gpt-4o） */
-.mi-label { flex: 0 1 auto; }
+.mi-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mi-model {
   flex: 0 0 auto; padding: 1px 7px;
   font: 600 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
