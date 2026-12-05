@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '5.98';
+const APP_VERSION = '5.99';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -6602,8 +6602,15 @@ if (!window.__menuDensityBound) {
 
 function openMoreMenu(open) {
   closeAllSubmenus();
-  if (open) { renderFreqMenu(); moreMenu.removeAttribute('hidden'); applyMenuDensity(); btnMore.setAttribute('aria-expanded', 'true'); updateAiModelBadge(); }
-  else { moreMenu.setAttribute('hidden', ''); btnMore.setAttribute('aria-expanded', 'false'); }
+  if (open) {
+    renderFreqMenu(); moreMenu.removeAttribute('hidden'); applyMenuDensity();
+    btnMore.setAttribute('aria-expanded', 'true'); updateAiModelBadge();
+    // 让预览区的浮动圆钮退到工具栏下面，避免菜单右上方露出半个全屏按钮
+    document.body.classList.add('menu-open');
+  } else {
+    moreMenu.setAttribute('hidden', ''); btnMore.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('menu-open');
+  }
 }
 btnMore.addEventListener('click', () => openMoreMenu(moreMenu.hasAttribute('hidden')));
 document.addEventListener('click', (e) => {

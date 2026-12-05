@@ -128,6 +128,19 @@ body.fullscreen .fs-float { display: none; }   /* 全屏时隐藏“进入”按
    black-translucent 之后视口顶就是屏幕顶，原来的 18/64/68px 会落进状态栏
    和圆角区域里，✕ 变得很难点。统一让出顶部安全区。 */
 .fs-float { top: calc(68px + env(safe-area-inset-top)); }
+/* 右上角菜单展开时，让预览区的浮动圆钮退到工具栏下面。
+ *
+ * 这几个圆钮是 position:fixed + z-index:9999，挂在根层叠上下文；
+ * 而 .toolbar 是 z-index:10 的层叠上下文，菜单在它内部（z-index:100）。
+ * 层叠上下文内部的 z-index 只在自己这一层里比较，所以菜单实际只站在
+ * 「第 10 层」，永远压不过 9999 的浮钮 —— 表现为菜单右上方有半个全屏按钮
+ * 露在外面，还能点。
+ *
+ * 不去调全局层级（提高 toolbar 会连带压住 modal / toast / 命令面板），
+ * 只在菜单开着的那段时间把浮钮降到 5（低于 toolbar 的 10）。 */
+body.menu-open .fs-float,
+body.menu-open .exit-fs,
+body.menu-open .toc-fs { z-index: 5; }
 /* 退出：全屏时浮于视口右上角（与入口同列） */
 .exit-fs { top: calc(18px + env(safe-area-inset-top)); }
 .toc-fs { top: calc(64px + env(safe-area-inset-top)); }   /* 全屏浮动目录按钮：紧贴 ✕ 下方，双击屏幕与 ✕ 同显隐 */
