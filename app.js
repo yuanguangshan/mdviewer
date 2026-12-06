@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '6.8';
+const APP_VERSION = '6.9';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -984,23 +984,23 @@ function renderMarkdown(opts) {
      *   一键成书  写：大纲 → 逐章续写 → 终章后记
      * 注意"一键成书"只是口号层面——实际是全自动写作的三档节奏，
      * 功能介绍里必须写清"可全自动、可随时停"，不要暗示点一下就出整本书。 */
+    /* 文案跟着界面语言走。中文版是一首中文诗 + 中文落款；
+     * 英文版直译会失掉节奏，所以英文单独写一版，句式对齐原诗。
+     * 落款里的"雨轩 · 听雨轩"是专名（人名 · 斋号），英文保留拼音。 */
+    const poemZh = ['灯是自己点的，', '房间不必有窗。', '手指停在哪一行，', '哪一行就抬起头来。', '写到最后一页，夜刚好合上。'];
+    const poemEn = ['The lamp is lit by my own hand,', 'the room needs no window.', 'Wherever my finger stops,', 'that line lifts its head.', 'By the last page, the night has drawn closed.'];
+    const poem = (uiLang() === 'en' ? poemEn : poemZh).join('<br>');
     html = '<div class="welcome-card">'
       + '<div class="wc-mark" aria-hidden="true">✍️</div>'
-      + '<h2>开始创作</h2>'
-      + '<p class="welcome-sub">安静地写，聪明地写</p>'
+      + '<h2>' + t('开始创作', 'Start Writing') + '</h2>'
+      + '<p class="welcome-sub">' + t('安静地写，聪明地写', 'Write quietly, write smartly') + '</p>'
       + '<ul class="welcome-feats">'
-      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>AI 随身</span></li>'
-      + '<li>' + ICInline(WELCOME_ICONS.bookOpen, 15) + '<span>边读边问</span></li>'
-      + '<li>' + ICInline(WELCOME_ICONS.book, 15) + '<span>一键成书</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.bot, 15) + '<span>' + t('AI 随身', 'AI on hand') + '</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.bookOpen, 15) + '<span>' + t('边读边问', 'Ask as you read') + '</span></li>'
+      + '<li>' + ICInline(WELCOME_ICONS.book, 15) + '<span>' + t('一键成书', 'Into a book') + '</span></li>'
       + '</ul>'
-      + '<p class="welcome-poem">'
-      + '灯是自己点的，<br>'
-      + '房间不必有窗。<br>'
-      + '手指停在哪一行，<br>'
-      + '哪一行就抬起头来。<br>'
-      + '写到最后一页，夜刚好合上。'
-      + '</p>'
-      + '<p class="welcome-sign">雨轩 · 听雨轩</p>'
+      + '<p class="welcome-poem">' + poem + '</p>'
+      + '<p class="welcome-sign">' + t('雨轩 · 听雨轩', 'Yuxuan · Listening-Rain Studio') + '</p>'
       + '</div>';
   } else {
     try {
@@ -6723,6 +6723,26 @@ const MENU_EN = {
 };
 
 const LANG_KEY = 'md-ui-lang';
+/* 全局取词：中文 / 英文二选一。菜单里另有 menuText，是同一个东西的历史名字。 */
+function t(zh, en) { return uiLang() === 'en' ? en : zh; }
+
+/* 占位符：DOM 属性没法被 applyMenuLang 的文本节点遍历覆盖，单独维护一张表 */
+const PLACEHOLDERS = [
+  ['#editor', '在此输入 Markdown，右侧实时预览…\n离线可用 · 数据留在本机 · 拖拽粘贴图片',
+              'Type Markdown here — live preview on the right…\nWorks offline · Data stays on your device · Drag or paste images'],
+  ['#paletteInput', '输入命令名，↑↓ 选择，Enter 执行，Esc 关闭',
+                    'Type a command — ↑↓ to select, Enter to run, Esc to close'],
+  ['#libSearch', '搜索文档…', 'Search documents…'],
+  ['#aiPromptInput', '例如：写一篇关于 AI 写作工具对比的文章…', 'e.g. Write an article comparing AI writing tools…'],
+  ['#rapInput', '继续追问…', 'Ask a follow-up…']
+];
+
+function applyPlaceholders() {
+  PLACEHOLDERS.forEach(([sel, zh, en]) => {
+    const el = document.querySelector(sel);
+    if (el) el.setAttribute('placeholder', t(zh, en));
+  });
+}
 function uiLang() {
   try { return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'zh'; } catch (_) { return 'zh'; }
 }
@@ -6756,10 +6776,30 @@ function applyMenuLang() {
   });
   // 动态文案单独处理（它们由 JS 写入，不经过 walker 的缓存）
   refreshDynamicMenuText();
+  applyPlaceholders();
+  /* 欢迎卡片是 renderMarkdown 生成的 HTML，不是静态节点，切换语言后要重绘。
+     只在文档为空（显示欢迎页）时重绘 —— 有正文时重绘等于白白重排一遍。
+     lastRenderedSrc 要清掉，否则「内容没变就不重渲」的短路会直接返回。 */
+  try {
+    if (!editor.value.trim()) {
+      lastRenderedSrc = null;
+      renderMarkdown({ force: true });
+    }
+  } catch (_) {}
 }
 
 /* 动态文案：这些项的文本由 JS 实时更新，需要按语言各写一份 */
 function menuText(zh, en) { return uiLang() === 'en' ? en : zh; }
+
+/* 启动时按已保存的语言应用一次。
+ * 之前只在「打开菜单」和「点语言按钮」时调，所以选了英文、下次重开页面，
+ * 占位符和欢迎页还是中文，非得点开一次菜单才刷新。
+ *
+ * 挂在 load 而不是直接顶层执行：refreshDynamicMenuText 会读 wrapMode /
+ * isVimMode / isLayoutSwapped 这些 let 声明的状态，顶层执行时它们还在 TDZ。 */
+window.addEventListener('load', () => {
+  try { applyMenuLang(); } catch (e) { console.warn('applyMenuLang 失败', e); }
+});
 
 function refreshDynamicMenuText() {
   const pubKey = document.getElementById('menuPubKey');
