@@ -148,7 +148,7 @@ function resolveFetchProxy() {
 
 // 应用版本：单一来源（scripts/sync-version.mjs 会同步 index.html / styles.css / sw.js）。
 // 运行时与 SW 缓存名比对，不一致时提示刷新，避免「页面是新的、脚本是旧的」这种经典事故。
-const APP_VERSION = '6.7';
+const APP_VERSION = '6.8';
 
 // 版本自检：index.html 与 app.js 必须同版（SW 缓存错位会造成「页面是新的、脚本是旧的」，
 // 表现为菜单里明明有的功能点了没反应）。发现不一致时提示强刷，而不是让人瞎猜。
@@ -5997,13 +5997,22 @@ const NAS_MAX_BYTES = 200 * 1024 * 1024;
 // NAS 菜单提示：凭据已配置（localStorage 'nas-auth' 非空）则不标注；未配置才显示「（需凭据）」
 function updateNasMenuHint() {
   const configured = !!localStorage.getItem('nas-auth');
-  const suffix = configured ? '' : '（需凭据）';
-  const dl = document.querySelector('[data-act="nas-download"]');
-  const ul = document.querySelector('[data-act="nas-upload"]');
-  // 用「图标 + 文本节点」拼接而不是 innerHTML：suffix 里可能带文件名等外部内容，
-  // 走 innerHTML 就等于把用户数据当 HTML 解析。
-  if (dl) { dl.innerHTML = IC('download') + ' 从 NAS 取回'; dl.appendChild(document.createTextNode(suffix)); }
-  if (ul) { ul.innerHTML = IC('upload') + ' 存到 NAS'; ul.appendChild(document.createTextNode(suffix)); }
+  const zh = uiLang() !== 'en';
+  const suffix = configured ? '' : (zh ? '（需凭据）' : ' (credentials needed)');
+  /* 必须用 querySelectorAll：
+   * 「常用功能」区里会有这两个按钮的克隆副本，DOM 顺序还排在原菜单之前。
+   * 用单数 querySelector 只能改到克隆那一份，原菜单里的两项永远停在旧文案
+   * （切换语言后就露出中文残留）。 */
+  const apply = (sel, icon, zhText, enText) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      // 用「图标 + 文本节点」拼接而不是 innerHTML 拼 suffix：
+      // suffix 里可能带外部内容，走 innerHTML 等于把用户数据当 HTML 解析。
+      el.innerHTML = IC(icon) + ' ' + menuText(zhText, enText);
+      el.appendChild(document.createTextNode(suffix));
+    });
+  };
+  apply('[data-act="nas-download"]', 'download', '从 NAS 取回', 'Load from NAS');
+  apply('[data-act="nas-upload"]', 'upload', '存到 NAS', 'Save to NAS');
 }
 updateNasMenuHint();
 // PWA 从后台被唤起时不会重新加载页面，但 localStorage 可能已经被改过
@@ -6545,7 +6554,7 @@ function applyMenuDensity() {
   }
   /* 标题位置显示当前模式，比"常用功能"这种固定文案更有信息量 */
   const hint = document.getElementById('menuDensityHint');
-  if (hint) hint.textContent = expanded ? '全部' : '常用';
+  if (hint) hint.textContent = expanded ? menuText('全部', 'All') : menuText('常用', 'Recent');
 
   // 参与判断的项：菜单里所有带 data-act / data-action 的按钮（跳过「常用功能」克隆区）
   /* 必须带上 [data-sub]：子菜单触发器（AI 智能助理、文本宏命令、格式、主题设置…）
@@ -6654,6 +6663,137 @@ function expandSubFreq(map) {
   return out;
 }
 
+/* ============ 菜单中英文切换 ============
+ *
+ * 范围先只做菜单（右键「⋯」菜单 + 它的二级菜单）。全站 i18n 是几个月的事，
+ * 菜单是最"看得见"的一块，先把它做对。
+ *
+ * 文案以【中文原文】为 key：不改 HTML、不加 data-i18n 属性，
+ * 切换时遍历文本节点，中文 ⇄ 英文互转。第一次遇到某个文本节点时把原文
+ * 记在 node.__zh 上，之后来回切都以它为基准，不会越转越偏。
+ *
+ * 已知局限：动态文案（"发布令牌：未配"、"换行：开" 这类由 JS 实时更新内容
+ * 的项）切换语言后会被 JS 覆盖回中文。这些项要单独接 i18n，见 menuText()。
+ */
+const MENU_EN = {
+  '命令面板': 'Command Palette',
+  '编辑': 'Edit', '插入': 'Insert', '文档': 'Document', '导出': 'Export',
+  '同步与备份': 'Sync & Backup', '设置': 'Settings', '预览主题': 'Preview Theme',
+  '常用': 'Recent', '全部': 'All',
+  '查找与替换': 'Find & Replace', '重命名': 'Rename',
+  '文本宏命令 ▸': 'Text Macros ▸', '字号与颜色…': 'Font Size & Color…',
+  '插入图片': 'Insert Image', '设置背景图片': 'Set Background Image',
+  '插入播客播放器': 'Insert Podcast Player',
+  'AI 设置（BYOK）': 'AI Settings (BYOK)',
+  'AI 智能助理 ▸': 'AI Assistant ▸', 'AI 智能助理': 'AI Assistant',
+  '从 NAS 取回（需凭据）': 'Load from NAS (credentials needed)',
+  '存到 NAS（需凭据）': 'Save to NAS (credentials needed)',
+  '添加到文库': 'Add to Library', '发布到博客': 'Publish to Blog',
+  '文档转播客': 'Doc to Podcast', '存到 IMA': 'Save to IMA',
+  '导出 Markdown': 'Export Markdown', '导出 HTML': 'Export HTML',
+  '导出 PDF': 'Export PDF', '导出纯文本': 'Export Plain Text',
+  '复制纯文本': 'Copy as Text', '复制 Markdown': 'Copy Markdown', '复制 HTML': 'Copy HTML',
+  '生成分享链接': 'Create Share Link',
+  '存到 NAS': 'Save to NAS', '从 NAS 取回': 'Load from NAS',
+  '时光胶囊': 'Time Capsule', '从网址打开（只读）': 'Open from URL (read-only)',
+  '导出配置到 NAS': 'Export Settings to NAS',
+  '从 NAS 恢复配置': 'Restore Settings from NAS',
+  '备份全库（.zip）': 'Back Up Library (.zip)', '从备份恢复': 'Restore from Backup',
+  '格式 ▸': 'Format ▸', '自定义格式刷': 'Customize Format Bar',
+  '主题设置 ▸': 'Theme ▸', '开关设置 ▸': 'Toggles ▸',
+  '诊断信息': 'Diagnostics',
+  '强制更新（清缓存）': 'Force Update (clear cache)',
+  '由 苑广山 设计': 'Designed by Yuanguangshan',
+  '切换 深/浅/跟随系统': 'Toggle Dark / Light / Auto',
+  '中英排版优化': 'CJK Typography Fix', '清除空行': 'Remove Empty Lines',
+  '去除行首尾空白': 'Trim Whitespace', '按行排序': 'Sort Lines',
+  '转大写': 'To Uppercase', '转小写': 'To Lowercase',
+  'B 加粗': 'B Bold', 'I 斜体': 'I Italic', '行内代码': 'Inline Code',
+  '链接': 'Link', '图片': 'Image', '引用': 'Blockquote',
+  '• 无序列表': '• Bulleted List', '1. 有序列表': '1. Numbered List',
+  'H1 一级标题': 'H1 Heading 1', 'H2 二级标题': 'H2 Heading 2',
+  'H3 三级标题': 'H3 Heading 3', 'H4 四级标题': 'H4 Heading 4',
+  'H5 五级标题': 'H5 Heading 5', 'H6 六级标题': 'H6 Heading 6',
+  '全文总结摘要': 'Summarize Document', '润色选中文字': 'Polish Selection',
+  '扩写选中文字': 'Expand Selection', '翻译为英文': 'Translate to English',
+  '按提示词生成': 'Generate from Prompt', '策划书籍大纲': 'Plan Book Outline',
+  '续写下一章': 'Write Next Chapter', '终章后记': 'Write Epilogue',
+  '生成思维导图': 'Generate Mind Map', '知乎体': 'Zhihu Style',
+  '恢复默认布局': 'Reset Layout', '另存为副本': 'Save as Copy', '退出': 'Exit'
+};
+
+const LANG_KEY = 'md-ui-lang';
+function uiLang() {
+  try { return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'zh'; } catch (_) { return 'zh'; }
+}
+
+/* 遍历菜单内所有文本节点，按 uiLang() 在中文 / 英文之间切换。
+ * 原文缓存在 node.__zh 上，来回切不会累积错位（"▸" 这类装饰也在原文里，
+ * 字典的 key 带着它一起匹配）。 */
+function applyMenuLang() {
+  const lang = uiLang();
+  /* 先重建 NAS 那两项 —— 它们的文本由 updateNasMenuHint 用 innerHTML 整体重写
+   * （带"（需凭据）"后缀）。如果放在遍历之后，遍历时读到的还是旧语言的节点，
+   * 会被缓存进 __zh，来回切就错位了。 */
+  try { updateNasMenuHint(); } catch (_) {}
+  const roots = [document.getElementById('moreMenu'), document.getElementById('quickMenu')];
+  roots.forEach((root) => {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      // NAS 那两项由 updateNasMenuHint 按语言整体重写，跳过，避免两套机制打架
+      const owner = node.parentElement;
+      if (owner && owner.closest && owner.closest('[data-act="nas-download"], [data-act="nas-upload"]')) continue;
+      if (node.__zh === undefined) node.__zh = node.nodeValue;
+      const raw = node.__zh;
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+      const en = MENU_EN[trimmed];
+      if (lang === 'en' && en) node.nodeValue = raw.replace(trimmed, en);
+      else node.nodeValue = raw;
+    }
+  });
+  // 动态文案单独处理（它们由 JS 写入，不经过 walker 的缓存）
+  refreshDynamicMenuText();
+}
+
+/* 动态文案：这些项的文本由 JS 实时更新，需要按语言各写一份 */
+function menuText(zh, en) { return uiLang() === 'en' ? en : zh; }
+
+function refreshDynamicMenuText() {
+  const pubKey = document.getElementById('menuPubKey');
+  if (pubKey) {
+    const has = !!publishToken();
+    const label = has ? menuText('发布令牌：已配置', 'Publish Token: set')
+                      : menuText('发布令牌：未配', 'Publish Token: not set');
+    setMenuButtonText(pubKey, label);
+  }
+  const wrap = document.getElementById('menuWrap');
+  if (wrap) setMenuButtonText(wrap, menuText('换行：', 'Wrap: ') + (wrapMode ? menuText('开', 'on') : menuText('关', 'off')));
+  const vim = document.getElementById('menuVim');
+  if (vim) setMenuButtonText(vim, menuText('Vim 模式：', 'Vim Mode: ') + (isVimMode ? menuText('开', 'on') : menuText('关', 'off')));
+  const layout = document.getElementById('menuLayout');
+  if (layout) setMenuButtonText(layout, menuText('交换左右布局：', 'Swap Layout: ') + (isLayoutSwapped ? menuText('开', 'on') : menuText('关', 'off')));
+  const guard = document.getElementById('menuGuardOut');
+  if (guard) setMenuButtonText(guard, menuText('外发确认：', 'Confirm Outbound: ') + (guardOutboundOn() ? menuText('开', 'on') : menuText('关', 'off')));
+  const langBtn = document.getElementById('menuLangBtn');
+  if (langBtn) setMenuButtonText(langBtn, menuText('界面语言：中文', 'Interface Language: English'));
+}
+
+/* 替换按钮里的文字，保留 svg 图标和 kbd 元素。
+ *
+ * 不能只改"第一个非空文本节点"：有的项（发布令牌、换行开关）文本被
+ * JS 拆成多个节点写过，只换第一个会留下残渣 —— 实测出现过
+ * "Publish Token: not set未配"。这里把文本节点全部清掉，再追加一个新节点。 */
+function setMenuButtonText(btn, text) {
+  if (!btn) return;
+  [...btn.childNodes].forEach((n) => { if (n.nodeType === 3) btn.removeChild(n); });
+  const tn = document.createTextNode(' ' + text);
+  tn.__zh = ' ' + text;
+  btn.appendChild(tn);
+}
+
 function renderFreqMenu() {
   const section = document.getElementById('freqSection');
   const list = document.getElementById('freqList');
@@ -6709,7 +6849,7 @@ if (!window.__menuDensityBound) {
 function openMoreMenu(open) {
   closeAllSubmenus();
   if (open) {
-    renderFreqMenu(); moreMenu.removeAttribute('hidden'); applyMenuDensity();
+    applyMenuLang(); renderFreqMenu(); moreMenu.removeAttribute('hidden'); applyMenuDensity();
     btnMore.setAttribute('aria-expanded', 'true'); updateAiModelBadge();
     // 让预览区的浮动圆钮退到工具栏下面，避免菜单右上方露出半个全屏按钮
     document.body.classList.add('menu-open');
@@ -6743,7 +6883,9 @@ menuWrap.addEventListener('click', (e) => {
   }
   const act = btn.dataset.act;
   if (!act) return;
-  openMoreMenu(false);
+  /* 切换界面语言不关菜单：切完还要接着在里面找东西，
+   * 关了再开一次反而打断。其余动作照常关。 */
+  if (act !== 'uiLang') openMoreMenu(false);
   handleDataAct(act, btn);
 });
 
@@ -6751,6 +6893,12 @@ menuWrap.addEventListener('click', (e) => {
 function handleDataAct(act, btn) {
   if (act === 'rename') renameFile();
   else if (act === 'addtolib') addToLibrary();
+  else if (act === 'uiLang') {
+    try { localStorage.setItem(LANG_KEY, uiLang() === 'en' ? 'zh' : 'en'); } catch (_) {}
+    applyMenuLang();
+    // 菜单文案变了，宽度可能跟着变，重新算一次密度
+    applyMenuDensity();
+  }
   else if (act === 'publish-blog') publishToBlog();
   else if (act === 'save-ima') saveToIma();
   else if (act === 'publish-podcast') publishToPodcast();
