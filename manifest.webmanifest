@@ -1,7 +1,7 @@
 {
   "id": "md-editor",
-  "name": "雨轩编辑器",
-  "short_name": "雨轩编辑器",
+  "name": "听雨轩",
+  "short_name": "听雨轩",
   "description": "支持打开 / 保存 / 编辑 / 实时预览的 PWA Markdown 编辑器",
   "start_url": "./index.html",
   "scope": "./",
